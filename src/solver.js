@@ -1276,15 +1276,16 @@
   // 引擎只認「一定要觸發（must）」，所以特性門檻在引擎外面用分支定界處理（結果仍是最優）：
   // 節點＝一組「一定要填滿」的區域＋一組「不算它的特性」的區域。先解放寬的問題；解出來的特性已達標就是這個節點的最優解，
   // 否則挑一個還沒算到、又對缺的那項有貢獻的區域分兩支：(a) 一定要填滿它 (b) 不算它。值不比目前最好的高的節點直接剪掉。
-  const TRAIT_KEYS = ['slot', 'rl', 'rr'];
+  // col：「轉色」任務條件用——能轉成指定顏色的區域標 1，需要時 need.col = 1（填滿任一個就能選那個顏色）
+  const TRAIT_KEYS = ['slot', 'rl', 'rr', 'col'];
   const RANGE_MAX = 4; // 遊戲的卡牌範圍左右各最多 4 格
   function traitTotals(prob, complete) {
-    const t = { slot: 0, rl: 0, rr: 0 };
+    const t = { slot: 0, rl: 0, rr: 0, col: 0 };
     for (const i of complete) { const z = prob.zones[i]; if (z) for (const k of TRAIT_KEYS) t[k] += Math.max(0, z[k] | 0); }
     t.rl = Math.min(RANGE_MAX, t.rl); t.rr = Math.min(RANGE_MAX, t.rr);
     return t;
   }
-  const traitMet = (t, need) => t.slot >= (need.slot || 0) && t.rl >= (need.rl || 0) && t.rr >= (need.rr || 0);
+  const traitMet = (t, need) => t.slot >= (need.slot || 0) && t.rl >= (need.rl || 0) && t.rr >= (need.rr || 0) && t.col >= (need.col || 0);
   // solveFn(problem, limitMs, onImprove) → Promise<{ r, status }>（onImprove(b)：引擎每找到更好的解時呼叫，可不理它）（r 同 solve 的回傳；status 'proved'｜'timeout'｜'stopped'）
   // opts: { limitMs, score(pieces)→scoreExplicit 結果（沒給就自己 prepare）, onProgress({ms,best}), onImprove({pieces,value}), isCancelled(), nowFn }
   async function solveTraits(base, need, solveFn, opts) {
@@ -1296,7 +1297,7 @@
     const colors = new Set((base.stacks || []).filter((s) => expandEffs(s.effs).length && s.cells && s.cells.length).map((s) => s.color));
     const cand = [];
     base.zones.forEach((z, i) => { if (colors.has(z.color) && TRAIT_KEYS.some((k) => (z[k] | 0) > 0)) cand.push(i); });
-    const potential = (excl, only) => { const t = { slot: 0, rl: 0, rr: 0 }; for (const i of (only || cand)) if (!excl.has(i)) for (const k of TRAIT_KEYS) t[k] += Math.max(0, base.zones[i][k] | 0); t.rl = Math.min(RANGE_MAX, t.rl); t.rr = Math.min(RANGE_MAX, t.rr); return t; };
+    const potential = (excl, only) => { const t = { slot: 0, rl: 0, rr: 0, col: 0 }; for (const i of (only || cand)) if (!excl.has(i)) for (const k of TRAIT_KEYS) t[k] += Math.max(0, base.zones[i][k] | 0); t.rl = Math.min(RANGE_MAX, t.rl); t.rr = Math.min(RANGE_MAX, t.rr); return t; };
     // 解一個「這些區域一定要填滿」的問題；引擎每找到更好的解就檢查（算分時排除 excl 的區域不計特性），達標的立刻記成目前最好、通知畫面
     const consider = (pieces, excl) => {
       const sc = scoreOf(pieces);
@@ -1373,7 +1374,7 @@
         if (cancelled) break;
         if (lastStatus === 'timeout') anyTimeout = true;
         if (!c || c.ok || c.sc.value <= bestVal + 1e-9 && !c.ok && c.tot === undefined) continue; // 無解／已達標（最優）／上界不比目前最好的高
-        const tot = c.tot, deficit = { slot: (need.slot || 0) - tot.slot, rl: (need.rl || 0) - tot.rl, rr: (need.rr || 0) - tot.rr };
+        const tot = c.tot, deficit = { slot: (need.slot || 0) - tot.slot, rl: (need.rl || 0) - tot.rl, rr: (need.rr || 0) - tot.rr, col: (need.col || 0) - tot.col };
         const done = new Set(c.sc.completeZones.filter((i) => !node.excl.has(i)));
         const opt = cand.filter((i) => !done.has(i) && !node.forced.has(i) && !node.excl.has(i) && TRAIT_KEYS.some((k) => deficit[k] > 0 && (base.zones[i][k] | 0) > 0));
         if (!opt.length) continue;

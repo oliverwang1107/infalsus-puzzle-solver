@@ -907,9 +907,9 @@ console.log('\n合併區域（介面把兩個同色區域的格子相加成一�
   let cs = 0, mm = 0, changed = 0, infeas = 0;
   for (let t = 0; t < 800 && cs < 100; t++) {
     const prob = randomProblem(); if (prob.zones.length < 2) continue;
-    prob.zones.forEach((z) => { z.slot = ri(0, 2); z.rl = ri(0, 2); z.rr = ri(0, 2); if (rnd() < 0.3) { z.slot = 0; z.rl = 0; z.rr = 0; } });
-    const need = { slot: rnd() < 0.6 ? ri(1, 3) : 0, rl: rnd() < 0.5 ? ri(1, 3) : 0, rr: rnd() < 0.5 ? ri(1, 3) : 0 };
-    if (!need.slot && !need.rl && !need.rr) need.slot = 1;
+    prob.zones.forEach((z) => { z.slot = ri(0, 2); z.rl = ri(0, 2); z.rr = ri(0, 2); z.col = rnd() < 0.35 ? 1 : 0; if (rnd() < 0.3) { z.slot = 0; z.rl = 0; z.rr = 0; } });
+    const need = { slot: rnd() < 0.5 ? ri(1, 3) : 0, rl: rnd() < 0.4 ? ri(1, 3) : 0, rr: rnd() < 0.4 ? ri(1, 3) : 0, col: rnd() < 0.5 ? 1 : 0 };
+    if (!need.slot && !need.rl && !need.rr && !need.col) need.col = 1;
     if (Solver.prepare(prob).PL.length > 260) continue;
     cs++;
     const bf = bruteTraits(prob, need);
@@ -922,7 +922,7 @@ console.log('\n合併區域（介面把兩個同色區域的格子相加成一�
     if (bf === 0) infeas++;
     if (Math.abs(bruteForce(prob) - bf) > 1e-6) changed++;
   }
-  check(`${cs} 題隨機「特性門檻」與暴力解完全一致（無解 ${infeas} 題；門檻改變最佳值 ${changed} 題）`, () => { assert.strictEqual(mm, 0); assert.ok(changed > 5, '測資沒有涵蓋門檻改變最佳值的情形'); });
+  check(`${cs} 題隨機「特性門檻（含轉色）」與暴力解完全一致（無解 ${infeas} 題；門檻改變最佳值 ${changed} 題）`, () => { assert.strictEqual(mm, 0); assert.ok(changed > 5, '測資沒有涵蓋門檻改變最佳值的情形'); });
   console.log(`\n${pass} 通過, ${fail} 失敗`);
   process.exit(fail ? 1 : 0);
 })();

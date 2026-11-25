@@ -87,8 +87,12 @@ check('內建地圖：使用者存的 24 張都在（含永遠陪在你身旁 11
   assert.strictEqual(Object.keys(y.board).length, 110); assert.strictEqual(y.zv.length, 14); assert.strictEqual(y.limit, 18);
   assert.ok(y.zv.some((z) => z.atk > 0 || z.def > 0), '區域數值沒帶進來');
 });
-check('內建地圖與自己的存檔同名時只列一次（以存檔為準）', () => {
-  assert.ok(html.includes('.filter(([, n]) => !state.recipes[n])'), '下拉選單沒有去除同名內建地圖');
+check('內建配方與自己的存檔同名時只列一次（以存檔為準）', () => {
+  assert.ok(html.includes('(BUILTIN.recipes || []).filter((r) => !state.recipes[r.name]).map('), '配方庫沒有去除同名內建配方');
+});
+check('配方庫：搜尋、主色／可轉色／等級篩選、排序、在卡片上直接編輯（行為在瀏覽器實測過，這裡只擋被誤刪）', () => {
+  for (const s of ['id="btnLibrary"', 'id="libModal"', 'id="libQ"', 'id="libMain"', 'id="libAlt"', 'id="libMin"', 'id="libMax"', 'id="libTodo"', 'id="mapSort"', 'function libEntries', 'function libMatch', 'function libSorted', 'function editRecipe', 'function libCard']) assert.ok(html.includes(s), '缺少 ' + s);
+  for (const s of ['id="recipeSel"', 'id="tab-maps"', 'id="btnRecipeLoad"']) assert.ok(!html.includes(s), '舊入口還在 ' + s);
 });
 check('預設配方的每個區域格子都在板子上', () => {
   for (const r of B.recipes) for (const z of r.zv) for (const k of z.keys) assert.ok(r.board[k], r.name + ' 區域格 ' + k + ' 不在板子上');
@@ -110,12 +114,22 @@ check('固定免除只有超界、重疊、乖離（整體、過載拿掉了）'
   const m = html.match(/class="gwrow"[\s\S]*?<\/span>/)[0];
   assert.deepStrictEqual([...m.matchAll(/data-t="(\w+)"/g)].map((x) => x[1]), ['out', 'overlap', 'disc']);
 });
-check('介面整理：同樣功能只留一個入口（地圖存檔／刪除在地圖分頁、載入在上方選單、匯出匯入在「更多」）', () => {
+check('介面整理：同樣功能只留一個入口（配方的載入／儲存／刪除在配方庫、匯出匯入在「更多」）', () => {
   for (const s of ['btnRecipeSave', 'btnRecipeDel', 'btnDemo', 'id="fileMaps"', 'id="recipeName"']) assert.ok(!html.includes(s), '還有重複的 ' + s);
-  for (const s of ['id="btnMapSave"', 'id="btnRecipeLoad"', 'id="btnMapsExport"', 'id="fileImport"', 'id="btnMapCsv"']) assert.ok(html.includes(s), '缺少 ' + s);
+  for (const s of ['id="btnMapSave"', 'id="btnLibrary"', 'id="btnMapsExport"', 'id="fileImport"', 'id="btnMapCsv"']) assert.ok(html.includes(s), '缺少 ' + s);
 });
+check('配方顏色與等級、區域轉色、顏色任務條件（行為在瀏覽器實測過，這裡只擋被誤刪）', () => {
+  for (const s of ['id="cColor"', 'id="cLevel"', 'id="sWantColor"', 'class="ztcbox"', 'function cardColorRow', 'color: state.cardColor, alts: altsOf(', "'wantColor'", 'z.col = tn.col && z.turn && z.color === tn.want', 'id="cAlts"', 'altColors: alts', 'id="mapSort"']) assert.ok(html.includes(s), '缺少 ' + s);
+});
+check('編組推薦：視窗、卡池、紀錄加入卡池、核心程式有內嵌（計算由 test/deck.test.js 驗證，介面在瀏覽器實測過）', () => {
+  for (const s of ['id="deck-src"', 'id="btnDeck"', 'id="deckModal"', 'function renderDeckResult', 'function cardFromLog', '加入卡池', 'colors: cardColorsOf(run)', 'DeckOpt.optimize(', 'function traitPicker', 'id="dkBrk"', 'id="dkMinHp"', 'catalog: TRAIT_MAP']) assert.ok(html.includes(s), '缺少 ' + s);
+});
+check('自動製卡：範本對手、製卡清單、看怎麼擺、和求解共用 solveBest（行為在瀏覽器實測過，這裡只擋被誤刪）', () => {
+  for (const s of ['const OPP_TEMPLATE', 'id="btnOppTemplate"', 'id="btnCraftRun"', 'id="craftList"', 'function withRecipe', 'function runCraft', 'function viewCraft', 'async function solveBest', 'await solveBest(prob, per, hooks, run', 'function craftPlan', 'id="ckMult"', 'id="ckAuto"', 'id="haveList"', 'mult: 9', 'DeckOpt.finish(', 'function optimizeAuto', 'id="dkPriority"', "priority: 'hp'", 'function syncRecipe', 'function revertRecipe', 'id="ckMinLv"', 'minLevel: 4', 'const levelOk']) assert.ok(html.includes(s), '缺少 ' + s);
+});
+check('特性清單有內嵌（編組推薦用）', () => assert.strictEqual(B.traits.traits.length, 50));
 check('任務條件：介面有基礎防禦／攻擊門檻輸入，並傳給求解器', () => {
-  for (const s of ['id="sMinD"', 'id="sMinA"', 'id="sMaxP"', 'class="gwi"', 'globalWaive: gwv', 'allowOutside:', 'function diagBox', 'function solveNative', 'id="sNative"', 'function applyMap', 'function solveDesktop', 'function resetTaskConditions', 'function syncRecipeSel', 'id="tab-maps"', 'function snapshotMap', 'minBaseDef: Math.max(0, +st.minBaseDef || 0)', 'minBaseAtk: Math.max(0, +st.minBaseAtk || 0)']) assert.ok(html.includes(s), '缺少 ' + s);
+  for (const s of ['id="sMinD"', 'id="sMinA"', 'id="sMaxP"', 'class="gwi"', 'globalWaive: gwv', 'allowOutside:', 'function diagBox', 'function solveNative', 'id="sNative"', 'function applyMap', 'function solveDesktop', 'function resetTaskConditions', 'function renderCurRecipe', 'id="libModal"', 'function snapshotMap', 'minBaseDef: Math.max(0, +st.minBaseDef || 0)', 'minBaseAtk: Math.max(0, +st.minBaseAtk || 0)']) assert.ok(html.includes(s), '缺少 ' + s);
 });
 
 console.log('\n' + pass + ' 通過, ' + fail + ' 失敗');

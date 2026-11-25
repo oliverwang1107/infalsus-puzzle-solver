@@ -40,7 +40,8 @@ svg{display:block}
 .brand small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
 .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .fld{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
-#recipeSel{max-width:210px}
+#curRecipe{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+#curRecipe b{color:inherit}
 #menu{position:absolute;right:14px;top:100%;margin-top:6px;width:300px;max-width:calc(100vw - 28px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 12px 32px #000a}
 #menu .sec{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:2px;display:flex;flex-direction:column;gap:6px}
 #menu .row{display:flex;gap:6px}
@@ -110,6 +111,9 @@ svg{display:block}
 .zextra .znote{flex:1;min-width:0;padding:2px 6px;font-size:12px}
 .zrow.must{border-left:3px solid var(--warn)}
 .zextra .ztrait{white-space:nowrap}
+.zextra .ztc{display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;font-size:12px;color:var(--muted);padding:2px 8px;border:1px solid var(--line);border-radius:99px}
+.zextra .ztc input{width:auto}
+.zextra .ztc.on{color:var(--good);border-color:var(--good)}
 .zextra .ztrait input{width:44px;padding:2px 4px;font-size:12px}
 .zextra .ztrait.on{color:var(--good)}
 .zrow.sub{opacity:.85;border-left:3px dashed var(--accent)}
@@ -142,13 +146,6 @@ svg{display:block}
 .runrow .nm{font-weight:700}
 .runrow .st{grid-column:1/-1;font-size:11px;color:var(--muted)}
 .runrow b.best{color:var(--accent)}
-.maprow{border:1px solid var(--line);border-radius:9px;padding:7px 9px;margin-bottom:6px;background:#0b1a21}
-.maprow.cur{border-color:var(--accent)}
-.maprow .mtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.maprow .mtop b{flex:1;min-width:100px}
-.maprow .mbtns{display:flex;gap:4px;flex-wrap:wrap}
-.maprow .minfo{font-size:11px;color:var(--muted);margin:3px 0}
-.maprow .cnote{width:100%;margin-top:4px;font-size:12px}
 .diag{margin-top:10px}
 .diag .dlist{margin:4px 0 8px;padding-left:0;list-style:none;font-size:13px;line-height:1.7}
 .guide2{margin-top:10px}
@@ -163,6 +160,14 @@ svg{display:block}
 .step .how .muted{font-size:12px;margin-top:2px}
 svg.mini{width:100%;max-width:340px;height:auto;display:block;margin-top:4px}
 .guide2 .verify{border:1px solid var(--good);border-radius:9px;padding:8px 10px;margin:10px 0;font-size:13px;line-height:1.6}
+.cardbox{margin-bottom:8px}
+.altrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+#cAlts{display:flex;gap:6px;flex-wrap:wrap}
+.taskbox #cAlts label{gap:4px;padding:2px 9px;border:1px solid var(--line);border-radius:99px;cursor:pointer}
+.taskbox #cAlts label.on{border-color:var(--accent);background:var(--panel2)}
+.taskbox #cAlts label.off{opacity:.4;cursor:default}
+#cAlts input{width:auto}
+.taskbox select{width:auto}
 .taskbox{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:10px;background:#0b1a21}
 .taskbox .trow{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
 .taskbox label{display:flex;gap:6px;align-items:center;font-size:13px}
@@ -201,6 +206,112 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
 .modal{position:fixed;inset:0;background:#000b;z-index:60;display:grid;place-items:center;padding:16px}
 .modal-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;width:100%;max-width:1000px;max-height:94vh;overflow:auto}
 #shapeModal .modal-box{max-width:620px}
+#libModal .modal-box{max-width:1240px;height:92vh;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+#deckModal .modal-box{max-width:1240px;height:92vh;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.deck-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+.deck-sec{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#0b1a21}
+.deck-sec > h3{margin:0 0 8px;font-size:14px}
+.deck-cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.deck-col{border:1px solid var(--line);border-radius:9px;padding:7px 8px;display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);min-width:0}
+.deck-col label{display:flex;gap:5px;align-items:center}
+.deck-col select,.deck-col input{width:100%;min-width:0;padding:3px 5px;font-size:12px}
+.deck-col .nm{font-size:13px;color:#fff;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-col .st{font-variant-numeric:tabular-nums;color:#e8eef5}
+.deck-col.adv{border-color:var(--good)}
+.deck-col .advtag{color:var(--good);font-weight:700}
+.deck-col.empty{opacity:.6}
+.deck-opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;margin-top:8px}
+.deck-opts label{display:flex;gap:5px;align-items:center}
+.deck-opts input[type=number]{width:90px}
+.deck-opts select{width:auto}
+.deck-opts input[type=checkbox]{width:auto}
+.deck-total{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-top:9px;font-size:13px}
+.deck-total b{font-size:22px;color:var(--accent)}
+.poolrow{padding:6px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+.poolrow .pl{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.poolrow input{padding:3px 6px;font-size:12px;min-width:0}
+.poolrow input[type=checkbox]{width:auto}
+.poolrow .pname{width:170px}
+.poolrow .patk,.poolrow .pdef{width:92px}
+.poolrow .prc{width:150px}
+.poolrow label{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}
+.poolrow .colchip{padding:2px 5px}
+.poolrow .pdel{margin-left:auto}
+.rng{display:flex;gap:6px;align-items:center}
+.rng label{display:flex;gap:3px;align-items:center;font-size:12px;color:var(--muted)}
+.rng input,.poolrow .rng input,.deck-col .rng input{width:46px;padding:2px 4px;font-size:12px}
+.tpick{display:flex;gap:4px;flex-wrap:wrap;align-items:center;min-width:0}
+.tchip{display:inline-flex;gap:3px;align-items:center;font-size:11px;padding:1px 4px 1px 8px;border-radius:99px;border:1px solid var(--accent);color:#e8eef5;max-width:100%}
+.tchip .tdel{padding:0 4px;font-size:10px;border:0;background:transparent;color:var(--muted)}
+.tpick select,.deck-col .tpick select{width:auto;max-width:100%;padding:2px 3px;font-size:12px}
+.tcustom{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+.tcustom select,.deck-col .tcustom select{width:100%}
+.tcustom input,.deck-col .tcustom input{width:90px;padding:2px 4px;font-size:12px}
+.tcustom button{font-size:12px;padding:2px 8px}
+.deck-col .rtrait{color:#ffd166;font-size:11px;line-height:1.4}
+#deckResult.busy{opacity:.5}
+#craftList{max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.craftrow{display:grid;grid-template-columns:20px minmax(110px,150px) 86px 62px minmax(150px,1fr) minmax(150px,1fr) auto;gap:6px 8px;align-items:center;padding:4px 2px;border-bottom:1px solid var(--line);font-size:12px}
+.craftrow.off{opacity:.55}
+.craftrow input[type=checkbox]{width:auto}
+.craftrow .craft-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.craftrow select.craft-color,.craftrow input.craft-level{width:100%;padding:2px;font-size:12px}
+.craftrow .craft-traits{grid-column:2/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.craftrow .craft-traits:empty{display:none}
+.craftrow button{font-size:12px;padding:2px 8px}
+.deck-col .crafttag{color:#1b1200;background:var(--warn);border-radius:99px;padding:0 7px;font-weight:700;align-self:flex-start}
+.deck-col button.view{font-size:12px;padding:3px 6px}
+.loadout{border-top:1px dashed var(--line);padding-top:5px;display:flex;flex-direction:column;gap:3px}
+.loadout .lo-head{color:#e8eef5;font-weight:700}
+.loadout .lo-assume{color:var(--warn);font-size:11px;line-height:1.4}
+.assume{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.deck-opts .assume input{width:48px}
+#haveBox{margin-top:8px;font-size:12px}
+#haveBox summary{cursor:pointer;color:var(--muted)}
+.havegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;padding:8px 0}
+.havegrid label{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.havegrid select{width:70px;padding:1px 2px;font-size:12px}
+.craftrow .craft-traits button.pin{font-size:11px;padding:0 8px}
+@media(max-width:900px){.craftrow{grid-template-columns:20px 1fr 86px 62px}.craftrow .craft-info,.craftrow .craft-res{grid-column:2/-1}}
+.deck-total b.dhp.dead{color:#ff6b6b}
+.ptable{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;font-variant-numeric:tabular-nums}
+.ptable th,.ptable td{border:1px solid var(--line);padding:3px 7px;text-align:right}
+.ptable th{color:var(--muted);font-weight:600}
+.ptable td:first-child,.ptable th:first-child{text-align:center}
+.ptable tr.dead td{color:#ff6b6b}
+.tradeoff{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12px}
+@media(max-width:900px){.deck-cols{grid-template-columns:1fr 1fr}}
+.lib-head,.lib-filters,.lib-save{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lib-head h2{margin:0;font-size:18px}
+#libQ{flex:1;min-width:200px;max-width:420px}
+.lib-filters{font-size:13px;color:var(--muted);padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#0b1a21}
+.lib-filters label{display:flex;gap:5px;align-items:center}
+.lib-filters input[type=number]{width:64px}
+.lib-filters select{width:auto}
+.lib-filters input[type=checkbox]{width:auto}
+.colchips{display:flex;gap:4px;align-items:center}
+.colchip{display:inline-flex;gap:4px;align-items:center;padding:2px 8px;font-size:12px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.colchip.on{border-color:var(--accent);background:var(--panel2);color:#fff}
+.colchip .dot{width:10px;height:10px}
+.lib-save input{flex:1;min-width:200px;max-width:420px}
+#mapList{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;align-content:start;padding-right:4px}
+#mapList > .hint{grid-column:1/-1}
+.libcard{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#0b1a21;display:flex;flex-direction:column;gap:6px}
+.libcard.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.libcard .lhd{display:flex;gap:6px;align-items:center}
+.libcard .lhd b{flex:1;min-width:0;font-size:15px}
+.libcard .tag{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.libcard .tag.cur{color:var(--accent);border-color:var(--accent)}
+.libcard .linfo{font-size:11px;color:var(--muted)}
+.libcard .ledit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.libcard .ledit label{display:flex;gap:4px;align-items:center}
+.libcard .ledit select{width:auto;padding:2px;font-size:12px}
+.libcard .ledit input{width:62px;padding:2px 4px;font-size:12px}
+.libcard .colchip{padding:2px 5px}
+.libcard .colchip:disabled{opacity:.3;cursor:default}
+.libcard .cnote{font-size:12px;padding:3px 6px}
+.libcard .lbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.libcard .lbtns .primary{flex:1}
 .shot-wrap{background:#000;border-radius:8px;overflow:auto;max-height:58vh;margin:8px 0;border:1px solid var(--line)}
 #shotCanvas{display:block;max-width:100%;height:auto}
 .presets{display:flex;flex-wrap:wrap;gap:4px;max-width:330px;max-height:210px;overflow:auto}
@@ -235,8 +346,8 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
 <header id="topbar">
   <div class="brand">In Falsus 製卡最佳化<small>板子 + 粒子庫存 → 最佳擺放</small></div>
   <div class="grp">
-    <select id="recipeSel" title="選地圖（內建或自己存的）"></select>
-    <button id="btnRecipeLoad" title="載入所選地圖（板子、各區域數值、任務條件）">載入</button>
+    <button id="btnLibrary" title="配方庫：搜尋、篩選、載入、儲存配方（Ctrl+K）">📚 配方庫</button><span id="curRecipe"></span>
+    <button id="btnDeck" title="編組推薦：填對手五張卡，模擬戰鬥，從你的卡池挑最好的五張和順序">⚔ 編組</button>
     <button id="btnImportShot" title="選一張遊戲「製作卡牌」畫面的截圖自動辨識板子（也可以直接 Ctrl+V 貼上，或把圖片拖到板子上）">📷 截圖匯入</button>
     <input type="file" id="shotFile" accept="image/*" hidden>
   </div>
@@ -254,12 +365,12 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
   <div id="menu" hidden>
     <div class="sec">
       <b>匯出</b>
-      <button id="btnExport" title="板子、粒子庫存、地圖、紀錄、設定全部存成一個檔案（備份、換電腦用）">全部資料</button>
+      <button id="btnExport" title="板子、粒子庫存、配方、紀錄、設定全部存成一個檔案（備份、換電腦用）">全部資料</button>
       <button id="btnExportParticles">只有粒子庫存</button>
-      <button id="btnMapsExport" title="所有存起來的地圖（含各區域數值、任務條件）；單張地圖在「地圖」分頁每列的「匯出」">只有地圖</button>
+      <button id="btnMapsExport" title="所有存起來的配方（含各區域數值、任務條件）；單張配方在「📚 配方庫」每張卡片的「匯出」">只有配方</button>
       <button id="btnMapCsv" title="目前各區域的數值表，用 Excel 開啟">目前區域數值（CSV）</button>
     </div>
-    <label class="btn" title="可以是「全部資料」、「粒子庫存」或「地圖」檔：只會更新檔案裡有的部分">📂 匯入檔案…<input type="file" id="fileImport" accept=".json,application/json" hidden></label>
+    <label class="btn" title="可以是「全部資料」、「粒子庫存」或「配方」檔：只會更新檔案裡有的部分">📂 匯入檔案…<input type="file" id="fileImport" accept=".json,application/json" hidden></label>
     <button id="btnReset" class="danger">還原成初始狀態</button>
   </div>
 </header>
@@ -292,7 +403,7 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
       <div id="guide" hidden>
         <b>快速開始</b>
         <ol>
-          <li>上方選一個<b>地圖</b>按「載入」，或用 <b>📷 截圖匯入</b>、把截圖拖到板子上。</li>
+          <li>按上方「<b>📚 配方庫</b>」選一張載入，或用 <b>📷 截圖匯入</b>、把截圖拖到板子上。</li>
           <li>右側「區域」分頁填各區域的<b>攻擊／防禦</b>（點板子上的區域也能跳過去）。</li>
           <li>檢查「粒子」分頁，按上方 <b>▶ 求解</b>，擺放結果會直接畫在這張板子上。</li>
         </ol>
@@ -307,12 +418,19 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
       <button data-tab="zones">區域<span class="bd" id="bdZones"></span></button>
       <button data-tab="stacks">粒子<span class="bd" id="bdStacks"></span></button>
       <button data-tab="result">結果<span class="bd" id="bdResult"></span></button>
-      <button data-tab="maps">地圖<span class="bd" id="bdMaps"></span></button>
       <button data-tab="cards">紀錄<span class="bd" id="bdCards"></span></button>
       <button data-tab="settings">設定</button>
     </nav>
     <div id="sideBody">
       <div class="tabpage" id="tab-zones">
+        <div class="taskbox cardbox">
+          <b>🃏 配方資料</b>
+          <div class="trow">
+            <label title="這張配方（卡牌）的主色">主色<select id="cColor"></select></label>
+            <label title="配方的等級。只做紀錄和顯示，不影響求解">等級<input type="number" id="cLevel" min="0" max="999" inputmode="numeric" placeholder="未填"></label>
+          </div>
+          <div class="trow"><span class="altrow" title="這張配方可以轉成的顏色（配方資料）。在某色區域勾「🎨 轉色」時會自動勾上那個顏色">可轉變的顏色<span id="cAlts"></span></span></div>
+        </div>
         <div class="taskbox">
           <b>🎯 任務條件</b>
           <div class="trow">
@@ -321,6 +439,7 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
             <label title="填滿的區域的「特性槽」加總至少要多少（遊戲任務「特性槽為 3 以上」）。每個區域給幾點，在下面區域裡填「✦ 特性槽＋」。0 或留空＝不限制">特性槽至少<input type="number" id="sMinSlot" min="0" inputmode="numeric" placeholder="0"></label>
             <label title="填滿的區域的「卡牌範圍（左）」加總至少要多少（遊戲任務「卡牌範圍（左）為 3 以上」；範圍最多 4）。每個區域給幾點，在下面區域裡填「範圍 左＋」。0 或留空＝不限制">範圍左至少<input type="number" id="sMinRL" min="0" max="4" inputmode="numeric" placeholder="0"></label>
             <label title="填滿的區域的「卡牌範圍（右）」加總至少要多少（範圍最多 4）。0 或留空＝不限制">範圍右至少<input type="number" id="sMinRR" min="0" max="4" inputmode="numeric" placeholder="0"></label>
+            <label title="任務要求的卡牌顏色。如果和原本顏色不同，求解會保證至少填滿一個「轉成這個顏色」的區域。不限＝不管顏色">卡牌顏色要是<select id="sWantColor"></select></label>
             <label title="遊戲任務常見的「總懲罰數為 0」＝填 0；留空＝不限制。免除懲罰生效之後的有效懲罰才算">總懲罰最多<input type="number" id="sMaxP" min="0" inputmode="numeric" placeholder="不限"></label>
           </div>
           <div class="trow">
@@ -362,12 +481,6 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
         <div id="result"></div>
       </div>
 
-      <div class="tabpage" id="tab-maps" hidden>
-        <p class="hint">把<b>目前的板子＋各區域數值</b>（攻防、必觸發、特性、合併、備註）＋<b>任務條件／固定免除／粒子上限等設定</b>一起存起來。<b>載入</b>用畫面最上方的地圖選單＋「載入」；全部地圖的<b>匯出／匯入</b>在右上「⋯ 更多」。資料存在這個瀏覽器裡，換電腦或換瀏覽器前記得匯出。</p>
-        <div class="grp" style="margin-bottom:8px"><input type="text" id="mapName" placeholder="地圖名稱，例如：混濁的大海" style="flex:1;min-width:140px"><button id="btnMapSave" class="primary">💾 儲存目前</button></div>
-        <div id="mapList"></div>
-      </div>
-
       <div class="tabpage" id="tab-cards" hidden>
         <p class="hint">每次求解完成（「三種目標比較」的每一筆也算）的攻擊／防禦會自動記在這裡，關掉網頁也還在（存在這個瀏覽器裡，「匯出全部資料」會一起帶走）。完全相同的擺放只會累計次數，不會重複記。</p>
         <div class="grp" style="margin-bottom:8px"><button id="btnCardsCsv" title="用 Excel／Google 試算表開啟">匯出 CSV</button><span class="spacer"></span><button id="btnCardsClear" class="ghost danger">清除全部</button></div>
@@ -405,6 +518,76 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
   </aside>
 </div>
 
+<div id="libModal" class="modal" hidden>
+  <div class="modal-box">
+    <div class="lib-head"><h2>📚 配方庫</h2><input type="search" id="libQ" placeholder="搜尋名稱或備註…"><span id="libCount" class="muted"></span><span class="spacer"></span><button id="btnLibClose" title="關閉（Esc）">✕ 關閉</button></div>
+    <div class="lib-filters">
+      <span class="colchips" id="libMain"></span>
+      <span class="colchips" id="libAlt"></span>
+      <label>等級<input type="number" id="libMin" min="0" placeholder="最低">～<input type="number" id="libMax" min="0" placeholder="最高"></label>
+      <label><input type="checkbox" id="libTodo">只看沒填主色或等級的</label>
+      <label>排序<select id="mapSort"><option value="name">名稱</option><option value="levelDesc">等級高→低</option><option value="levelAsc">等級低→高</option><option value="color">主色</option><option value="recent">最近存的</option></select></label>
+      <button id="libReset" class="ghost">清除條件</button>
+    </div>
+    <div class="lib-save"><input type="text" id="mapName" placeholder="輸入名稱：存新板子或另存一份"><button id="btnMapSave" class="primary">💾 儲存目前</button><span class="muted" style="font-size:12px">板子、區域數值、配方資料、任務條件都會存；匯出／匯入全部在「⋯ 更多」</span></div>
+    <div id="mapList"></div>
+  </div>
+</div>
+
+<div id="deckModal" class="modal" hidden>
+  <div class="modal-box">
+    <div class="lib-head"><h2>⚔ 編組推薦</h2><span class="muted" style="font-size:12px">模擬五個階段（雙方特性＋範圍），找讓對手扣血最多、自己剩血最多的排法</span><span class="spacer"></span><button id="btnDeckClose" title="關閉（Esc）">✕ 關閉</button></div>
+    <div class="deck-body">
+      <div class="deck-sec">
+        <h3>對手（左到右＝第 1～5 階段；沒填攻防＝空格，算 100／100）　<button id="btnOppTemplate" class="ghost" title="REFLECT・EVO 5 那張截圖的對手（黃綠紅藍紫，總攻 23,800、總防 31,000）">帶入範本對手</button></h3>
+        <div class="deck-cols" id="deckOpp"></div>
+        <p class="hint">特性裡的「對手」是指「這張卡的對手」。遊戲清單上沒有的（Boss 專屬）用「自訂」拆成：觸發時機＋效果＋數值。</p>
+        <div class="deck-opts">
+          <label title="難度倍率 ＝ 1 + 等級×0.01（遊戲右上角的 EVO 數字），只加在我方">難度等級<input type="number" id="dkLevel" min="0" max="999"></label>
+          <label title="角色技能：編組裡每多一種卡牌顏色，我方攻防 +這個百分比（截圖驗算是 5）。沒有這個技能就填 0">每種顏色 +%<input type="number" id="dkColorPct" min="0" max="50" step="1"></label>
+          <label title="打歌時打出 BREAK 的比例。BREAK 打不出傷害，而且你受到 5 倍傷害">BREAK %<input type="number" id="dkBrk" min="0" max="100" step="1"></label>
+          <label title="打出 NEAR 的比例。NEAR 你打出的傷害減半">NEAR %<input type="number" id="dkNear" min="0" max="100" step="1"></label>
+          <label title="打贏＝對手扣血滿 100%">優先順序<select id="dkPriority"><option value="hp">打贏後保血（盡量 100%）</option><option value="dmg">扣血越多越好</option></select></label>
+          <label title="剩血低於這個的排法不考慮">剩血至少 %<input type="number" id="dkMinHp" min="0" max="100" step="5"></label>
+          <label title="同一階段有好幾個加成時怎麼合併。遊戲裡的算法還沒確認">多個加成<select id="dkStack"><option value="add">加算（+66% 和 +53% → ×2.19）</option><option value="mul">乘算（→ ×2.54）</option></select></label>
+          <label title="兩張同一配方做的卡不能一起放（攻略的說法，我沒在遊戲裡確認過）"><input type="checkbox" id="dkUnique">同一配方只放一張</label>
+        </div>
+      </div>
+      <div class="deck-sec">
+        <h3>推薦編組</h3>
+        <div id="deckResult"></div>
+      </div>
+      <div class="deck-sec">
+        <h3>🛠 自動製卡</h3>
+        <p class="hint">把勾選的配方解出各種做法（每個能做的顏色 × 拿幾個特性格、左右範圍多少 × 平衡／偏攻／偏防）當候選卡。上面的推薦會挑卡、排順序，並告訴你<b>每張要幾個特性格、裝什麼特性、範圍多少</b>；標「要製作」的卡可以按「看怎麼擺」。</p>
+        <div class="deck-opts" style="margin-top:0">
+          <button id="btnCraftRun" class="primary">開始製卡</button><button id="btnCraftStop" disabled>■ 停止</button><button id="btnCraftClear" class="ghost">清除製卡結果</button>
+          <label title="只有等級到這個數字的配方會製卡、會被推薦（沒填等級的也不算）。填 0＝不限。「我的卡池」不受影響">只做等級 ≥<input type="number" id="ckMinLv" min="0" max="999"></label>
+          <label title="每一種做法最多花多久。沒解完就用目前最好的">每種做法最多<input type="number" id="ckTime" min="1" max="600">秒</label>
+          <label title="粒子效能固定 100 解出來的攻防會乘上這個倍率（＝實際做卡的平均粒子效能 ÷ 100；遊戲製卡畫面左邊的「平均粒子效能」900 就是 9 倍）">製卡倍率 ×<input type="number" id="ckMult" min="0.1" max="100" step="0.1"></label>
+          <label title="勾了＝照配方裡存的任務條件做（基礎攻防門檻、總懲罰上限…）。不勾＝只求做出最強的卡（固定免除、重疊、超界這些設定照配方）"><input type="checkbox" id="ckMission">套用配方的任務條件</label>
+          <label><input type="checkbox" id="ckUse">推薦用自動製卡的卡</label>
+          <label><input type="checkbox" id="ckPool">推薦也用我的卡池</label>
+        </div>
+        <div class="deck-opts">
+          <label title="推薦時一起決定每張卡的特性格要裝什麼（不勾＝只帶你指定的特性）"><input type="checkbox" id="ckAuto">自動配特性和範圍</label>
+          <span class="assume" title="區域完全沒填特性格／範圍的配方，先假設它最多做得到這樣，推薦再告訴你實際需要多少。這是假設值，要確認配方真的做得到。全部填 0＝不假設">沒填資料的配方先假設：<label>特性格<input type="number" id="ckSlots" min="0" max="3"></label><label>範圍左<input type="number" id="ckRl" min="0" max="4"></label><label>右<input type="number" id="ckRr" min="0" max="4"></label></span>
+          <label title="遊戲能不能這樣裝還沒確認，預設不行"><input type="checkbox" id="ckDup">同一張可以裝兩個同名特性</label>
+        </div>
+        <details id="haveBox"><summary id="haveSummary">我有的特性</summary><div id="haveList" class="havegrid"></div></details>
+        <div class="muted" id="craftProgress" style="font-size:12px;margin:6px 0"></div>
+        <div class="grp" style="margin-bottom:4px"><span class="muted" id="craftSummary" style="font-size:12px"></span><span class="spacer"></span><button id="btnCraftAll" class="ghost">全選</button><button id="btnCraftNone" class="ghost">全不選</button></div>
+        <div id="craftList"></div>
+      </div>
+      <div class="deck-sec">
+        <h3>我的卡池</h3>
+        <div class="grp" style="margin-bottom:6px"><button id="btnPoolAdd" class="primary">＋ 新增卡片</button><button id="btnPoolFromLog" title="「紀錄」裡每張配方挑攻＋防最高的一筆加進來；卡池裡已經有那張配方就不重複加">從紀錄帶入每張配方最好的一張</button><span class="muted" style="font-size:12px">顏色勾「這張卡能是什麼顏色」：做好的卡勾一個；還沒做的可以勾多個（第一個當主色★），推薦會告訴你要做成哪一色。特性最多 3 個</span></div>
+        <div id="deckPool"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="shotModal" class="modal" hidden>
   <div class="modal-box">
     <h2 style="margin:0 0 4px;font-size:16px">📷 從截圖匯入板子</h2>
@@ -432,6 +615,7 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
 <script id="wasm-glue-src">/*__SOLVER_WASM__*/</script>
 <script id="wasm-b64" type="text/plain">/*__WASM_B64__*/</script>
 <script id="importer-src">/*__IMPORTER__*/</script>
+<script id="deck-src">/*__DECK__*/</script>
 <script id="presets-json" type="application/json">/*__PRESETS__*/</script>
 <script>
 (function () {
@@ -481,19 +665,42 @@ function toast(msg, kind, ms) {
 function defaultState() {
   return {
     board: {}, zv: [], stacks: [], recipes: {}, tool: '1', group: 0, presetSet: 'latest', view: { x: 260, y: 220, z: 1 },
-    cards: [], snaps: {}, curRecipe: '', curRecipeSig: '',
+    cards: [], snaps: {}, curRecipe: '', curRecipeSig: '', recipeBak: {}, bakLive: '',
     ui: { mode: 'view', tab: 'zones', showPieces: true, guideDone: false },
-    settings: { limit: 6, rotation: false, overlap: false, cap: 3, table: '', goal: 'balanced', wAtk: 1, wDef: 1, timeSec: 30, useColors: [true, true, true, true, true], fixEff: true, minBaseDef: 0, minBaseAtk: 0, minSlots: 0, minRangeL: 0, minRangeR: 0, maxPenalty: '', gw: { all: 0, disc: 0, over: 0, overlap: 0, out: 0 }, outside: false, useWasm: true, useNative: true, threads: 0 },
+    cardColor: -1, cardAlts: [], cardLevel: '', deck: defaultDeck(),
+    settings: { limit: 6, rotation: false, overlap: false, cap: 3, table: '', goal: 'balanced', wAtk: 1, wDef: 1, timeSec: 30, useColors: [true, true, true, true, true], fixEff: true, minBaseDef: 0, minBaseAtk: 0, minSlots: 0, minRangeL: 0, minRangeR: 0, wantColor: -1, maxPenalty: '', gw: { all: 0, disc: 0, over: 0, overlap: 0, out: 0 }, outside: false, useWasm: true, useNative: true, threads: 0 },
   };
+}
+// 編組推薦的資料：對手五張、卡池與條件
+function defaultDeck() { return { opp: [0, 1, 2, 3, 4].map(() => ({ color: -1, atk: '', def: '', rl: 0, rr: 0, traits: [] })), level: 0, colorPct: 5, near: 0, brk: 5, minHp: 0, stack: 'add', priority: 'hp', unique: true, pool: [], craft: defaultCraft() }; }
+function defaultCraft() { return { time: 5, minLevel: 4, mult: 9, auto: true, assume: { slots: 3, rl: 1, rr: 1 }, have: {}, dup: false, useMission: false, use: true, pool: true, skip: {}, planned: {}, done: {} }; }
+function normalizeDeck(d) {
+  const out = Object.assign(defaultDeck(), d && typeof d === 'object' ? d : {});
+  const o = Array.isArray(out.opp) ? out.opp : [];
+  out.opp = [0, 1, 2, 3, 4].map((i) => { const x = Object.assign({ color: -1, atk: '', def: '', rl: 0, rr: 0 }, o[i] || {}); x.traits = Array.isArray(x.traits) ? x.traits.slice() : []; return x; });
+  out.pool = (Array.isArray(out.pool) ? out.pool : []).filter((c) => c && c.id).map((c) => {
+    const x = Object.assign({ name: '', recipe: '', colors: [], atk: '', def: '', rl: 0, rr: 0, on: true }, c);
+    x.colors = Array.isArray(x.colors) ? x.colors.filter((v) => Number.isInteger(v) && v >= 0 && v < 5) : [];
+    x.traits = Array.isArray(x.traits) ? x.traits.slice(0, 3) : [];
+    return x;
+  });
+  out.craft = Object.assign(defaultCraft(), out.craft && typeof out.craft === 'object' ? out.craft : {});
+  for (const k of ['skip', 'planned', 'done', 'have']) if (!out.craft[k] || typeof out.craft[k] !== 'object') out.craft[k] = {};
+  out.craft.assume = Object.assign(defaultCraft().assume, out.craft.assume && typeof out.craft.assume === 'object' ? out.craft.assume : {});
+  return out;
 }
 function normalizeState(s) {
   const d = defaultState();
   const out = Object.assign(d, s || {});
   out.settings = Object.assign(defaultState().settings, (s && s.settings) || {});
   out.ui = Object.assign(defaultState().ui, (s && s.ui) || {});
+  if (out.ui.tab === 'maps') out.ui.tab = 'zones';
   if (!Array.isArray(out.settings.useColors) || out.settings.useColors.length !== 5) out.settings.useColors = [true, true, true, true, true];
   if (!Array.isArray(out.cards)) out.cards = [];
+  if (!Array.isArray(out.cardAlts)) out.cardAlts = [];
+  out.deck = normalizeDeck(out.deck);
   if (!out.snaps || typeof out.snaps !== 'object') out.snaps = {};
+  if (!out.recipeBak || typeof out.recipeBak !== 'object') out.recipeBak = {};
   const g0 = out.settings.gw && typeof out.settings.gw === 'object' ? out.settings.gw : {};
   out.settings.gw = Object.assign({ all: 0, disc: 0, over: 0, overlap: 0, out: 0 }, g0);
   if (out.settings.gwN > 0 && !Object.values(g0).some((v) => v > 0)) out.settings.gw[out.settings.gwType || 'all'] = out.settings.gwN; // 舊版只有一種固定免除
@@ -519,6 +726,7 @@ let saveWarned = false;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
+    syncRecipe();
     try { localStorage.setItem(STORE, JSON.stringify(state)); }
     catch (e) { if (!saveWarned) { saveWarned = true; try { toast('無法儲存到瀏覽器（空間滿了或被封鎖）：請用「匯出全部資料」備份，並匯出 CSV 後清除舊的卡牌紀錄。', 'bad', 9000); } catch (e2) {} } }
   }, 150);
@@ -556,7 +764,8 @@ function detectZones() {
     z.wtype = v.wtype === 'over' || v.wtype === 'overlap' || v.wtype === 'all' || (v.wtype === 'disc' && z.waive > 0) ? v.wtype : 'all';
     z.mg = typeof v.mg === 'string' ? v.mg : '';
     z.slot = Math.max(0, v.slot | 0); z.rl = Math.max(0, v.rl | 0); z.rr = Math.max(0, v.rr | 0);
-    out.push({ keys: z.keys.slice(), atk: z.atk, def: z.def, must: z.must, note: z.note, waive: z.waive, wtype: z.wtype, mg: z.mg, slot: z.slot, rl: z.rl, rr: z.rr });
+    z.turn = !!v.turn; // 轉色：填滿後卡牌可以轉成「這個區域的顏色」
+    out.push({ keys: z.keys.slice(), atk: z.atk, def: z.def, must: z.must, note: z.note, waive: z.waive, wtype: z.wtype, mg: z.mg, slot: z.slot, rl: z.rl, rr: z.rr, turn: z.turn });
   }
   state.zv = out;
   linkMerges(zones);
@@ -581,8 +790,8 @@ function setMerge(i, target) { // target：要併入的區域編號；-1＝把 i
   }
   linkMerges(zonesNow);
   // 併入後如果最前面那個區域還沒填數值、而成員裡有人填了，就把數值帶過去（不覆蓋已經填的）
-  const L = zonesNow[z.lead], empty = (q) => !(q.atk > 0 || q.def > 0 || q.must || q.waive > 0 || q.slot > 0 || q.rl > 0 || q.rr > 0);
-  if (empty(L)) { const src = L.members.map((j) => zonesNow[j]).find((q) => !empty(q)); if (src && src !== L) { for (const f of ['atk', 'def', 'must', 'waive', 'wtype', 'note', 'slot', 'rl', 'rr']) { L[f] = src[f]; state.zv[z.lead][f] = src[f]; } } }
+  const L = zonesNow[z.lead], empty = (q) => !(q.atk > 0 || q.def > 0 || q.must || q.waive > 0 || q.slot > 0 || q.rl > 0 || q.rr > 0 || q.turn);
+  if (empty(L)) { const src = L.members.map((j) => zonesNow[j]).find((q) => !empty(q)); if (src && src !== L) { for (const f of ['atk', 'def', 'must', 'waive', 'wtype', 'note', 'slot', 'rl', 'rr', 'turn']) { L[f] = src[f]; state.zv[z.lead][f] = src[f]; } } }
 }
 function boardSigOf(b) { return Object.keys(b).sort().map((k) => k + ':' + b[k].t + ':' + b[k].g).join('|'); }
 const boardSig = () => boardSigOf(state.board);
@@ -728,13 +937,21 @@ function zoomBy(f, cx, cy) {
   scheduleDraw(); save();
 }
 
-/* 復原（只記板子與區域數值） */
+/* 復原（板子與區域數值；跨過「載入配方／換新板子」時，連配方資料和任務條件一起換回去） */
 const hist = [];
-function pushHist() { hist.push(JSON.stringify({ board: state.board, zv: state.zv })); if (hist.length > 40) hist.shift(); updateUndoBtn(); }
+function pushHist() { syncRecipe(); hist.push(JSON.stringify({ name: state.curRecipe, snap: snapshotMap() })); if (hist.length > 40) hist.shift(); updateUndoBtn(); }
 function updateUndoBtn() { const b = $('#btnUndo'); if (b) b.disabled = !hist.length; }
 function undoBoard() {
   const s = hist.pop(); if (!s) { toast('沒有可以復原的動作'); return; }
-  const o = JSON.parse(s); state.board = o.board; state.zv = o.zv; save(); drawBoard(); refreshZones(); updateUndoBtn();
+  syncRecipe();
+  const o = JSON.parse(s), cross = o.name !== state.curRecipe;
+  state.board = o.snap.board; state.zv = o.snap.zv;
+  if (cross) {
+    putRecipeData(o.snap);
+    state.curRecipe = o.name; state.curRecipeSig = o.name ? boardSig() : ''; state.bakLive = ''; linkBase = null;
+    bindSettings();
+  }
+  save(); drawBoard(); refreshZones(); if (cross) relink(); updateUndoBtn();
 }
 
 /* 塗色與滑鼠操作：檢視模式＝左鍵拖曳平移、點區域選取；編輯模式＝左鍵塗色、右鍵／空白鍵／移動工具平移 */
@@ -867,7 +1084,7 @@ const WTYPE_SHORT = { all: '總', disc: '乖', over: '載', overlap: '疊', out:
 const WTYPE_NAME = { all: '整體', disc: '乖離', over: '過載', overlap: '重疊', out: '超界' };
 function renderZoneList() {
   const box = $('#zoneList'); box.innerHTML = '';
-  if (!zonesNow.length) { box.innerHTML = '<p class="hint">板子上還沒有彩色區域。上方選一個地圖按「載入」，或用「📷 截圖匯入」。</p>'; return; }
+  if (!zonesNow.length) { box.innerHTML = '<p class="hint">板子上還沒有彩色區域。按上方「📚 配方庫」選一張載入，或用「📷 截圖匯入」。</p>'; return; }
   const usable = usableColors();
   const afterMerge = () => { save(); renderZoneList(); drawHighlight(); drawLabels(); updateReady(); updateBaseHint(); };
   // 合併控制：加入其他同色區域／拆開（合併後攻防等數值用最前面那個區域的）
@@ -907,6 +1124,7 @@ function renderZoneList() {
       '<label>攻<input type="number" min="0" inputmode="numeric" placeholder="0" value="' + (z.atk || '') + '"></label><label>防<input type="number" min="0" inputmode="numeric" placeholder="0" value="' + (z.def || '') + '"></label>' +
       '<div class="zextra"><label class="zmust' + (z.must ? ' on' : '') + '" title="勾選後，求解結果一定會把這個區域填滿（拿到它的特殊效果）；放不下就會告訴你無解"><input type="checkbox" class="zm"' + (z.must ? ' checked' : '') + '>🔒 一定要觸發</label>' +
       '<label class="ztrait' + (traitText(z) ? ' on' : '') + '" title="特殊效果：這個區域填滿後，卡牌的「特性槽」和「卡牌範圍（左／右）」增加幾點（遊戲裡把滑鼠移到區域上會看到）。任務條件「特性槽／範圍至少多少」會用這些數值去算，要在上方「任務條件」填門檻。沒有就留空">✦ 特性槽＋<input type="number" class="zt" data-k="slot" min="0" max="9" inputmode="numeric" placeholder="0" value="' + (z.slot || '') + '">　範圍 左＋<input type="number" class="zt" data-k="rl" min="0" max="9" inputmode="numeric" placeholder="0" value="' + (z.rl || '') + '">右＋<input type="number" class="zt" data-k="rr" min="0" max="9" inputmode="numeric" placeholder="0" value="' + (z.rr || '') + '"></label>' +
+      '<label class="ztc' + (z.turn ? ' on' : '') + '" title="觸發效果「轉色」：這個區域填滿後，卡牌可以轉成這個區域的顏色（有好幾個時自己選，也可以不轉）"><input type="checkbox" class="ztcbox"' + (z.turn ? ' checked' : '') + '>🎨 轉成' + CNAME[z.color] + '色</label>' +
       '<input type="text" class="znote" maxlength="60" placeholder="其他特殊效果（備註，不影響計算）" value="' + (z.note || '').replace(/"/g, '&quot;') + '"></div>' +
       (usable.has(z.color) ? '' : '<span class="zwarn">⚠ 目前沒有（或沒勾選）' + CNAME[z.color] + '色粒子，這個區域不可能填滿' + (z.must ? '，而你設了「一定要觸發」→ 求解會無解' : '') + '</span>');
     row.querySelector('.zextra').appendChild(mergeCtl(i, z));
@@ -917,6 +1135,14 @@ function renderZoneList() {
       inp.onfocus = () => selectZone(i);
       inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const all = [...box.querySelectorAll('input[type=number]:not(.zt)')]; const n = all[all.indexOf(inp) + 1]; if (n) { n.focus(); n.select(); } } };
     });
+    const ztc = row.querySelector('.ztcbox');
+    ztc.onchange = () => {
+      z.turn = ztc.checked; state.zv[i].turn = z.turn; ztc.parentNode.classList.toggle('on', z.turn);
+      // 勾了轉色：配方資料的「可轉變的顏色」自動加上這個區域的顏色
+      if (z.turn && z.color !== state.cardColor) { state.cardAlts = altsOf((state.cardAlts || []).concat(z.color), state.cardColor); bindCardInfo(); }
+      save(); drawLabels(); updateBaseHint();
+    };
+    ztc.onfocus = () => selectZone(i);
     row.querySelectorAll('.zt').forEach((inp) => {
       inp.oninput = () => { const v = Math.max(0, Math.min(9, inp.value | 0)); z[inp.dataset.k] = v; state.zv[i][inp.dataset.k] = v; inp.closest('.ztrait').classList.toggle('on', !!traitText(z)); save(); drawLabels(); updateBaseHint(); };
       inp.onfocus = () => selectZone(i);
@@ -951,18 +1177,40 @@ $('#btnZoneZero').onclick = () => { zonesNow.forEach((z, i) => { z.atk = z.def =
    zv[i].slot／rl／rr：這個區域填滿時，卡牌的「特性槽」＋slot、「卡牌範圍（左）」＋rl、「（右）」＋rr。
    任務條件（設定 minSlots／minRangeL／minRangeR）要求填滿的區域加總至少多少。範圍最多 4 格（遊戲的範圍條只有 4 格）。轉色等其他特性還沒做。 */
 const { RANGE_MAX, TRAIT_KEYS, traitTotals, traitMet } = Solver;
-// 任務條件裡的特性門檻：{ slot, rl, rr }（0＝不限制）
-function traitNeed(st) { st = st || state.settings; return { slot: Math.max(0, +st.minSlots || 0), rl: Math.max(0, +st.minRangeL || 0), rr: Math.max(0, +st.minRangeR || 0) }; }
-const hasNeed = (n) => n.slot > 0 || n.rl > 0 || n.rr > 0;
-const needText = (n) => [n.slot > 0 ? '特性槽 ≥ ' + n.slot : '', n.rl > 0 ? '範圍左 ≥ ' + n.rl : '', n.rr > 0 ? '範圍右 ≥ ' + n.rr : ''].filter(Boolean).join('、');
+// 任務條件裡的特性門檻：{ slot, rl, rr, col, want }（0＝不限制）。col＝1：指定的卡牌顏色和原本不同，需要填滿一個「轉成該色」的區域
+function traitNeed(st) {
+  st = st || state.settings;
+  const base = st.baseColor !== undefined ? st.baseColor : state.cardColor;
+  const want = st.wantColor === undefined || st.wantColor === null || st.wantColor === '' ? -1 : +st.wantColor;
+  return { slot: Math.max(0, +st.minSlots || 0), rl: Math.max(0, +st.minRangeL || 0), rr: Math.max(0, +st.minRangeR || 0), col: want >= 0 && want !== base ? 1 : 0, want };
+}
+const hasNeed = (n) => n.slot > 0 || n.rl > 0 || n.rr > 0 || n.col > 0;
+const needText = (n) => [n.slot > 0 ? '特性槽 ≥ ' + n.slot : '', n.rl > 0 ? '範圍左 ≥ ' + n.rl : '', n.rr > 0 ? '範圍右 ≥ ' + n.rr : '', n.col > 0 ? '卡牌顏色＝' + CNAME[n.want] : ''].filter(Boolean).join('、');
+// 卡牌顏色：主色；填滿「轉色」區域就能轉成那個區域的顏色（有好幾色時自己選一個，也可以不轉）
+function cardColorRow(run) {
+  const prob = run.prob, sc = run.r.score, bs = prob.settings, need = traitNeed(bs);
+  const base = bs.baseColor === undefined ? -1 : bs.baseColor, alts = altsOf(bs.altColors, base);
+  if (need.want < 0 && base < 0 && !alts.length && !prob.zones.some((z) => z.turn)) return '';
+  const name = (c) => (c >= 0 ? COLOR_EMOJI[c] + CNAME[c] : '未設定');
+  const done = sc.completeZones.map((i) => prob.zones[i]).filter((z) => z.turn && z.color !== base);
+  const byColor = new Map(); done.forEach((z) => { if (!byColor.has(z.color)) byColor.set(z.color, []); byColor.get(z.color).push(esc2(z.name)); });
+  let txt = '主色 ' + name(base) + (alts.length ? '　可轉色 ' + alts.map(name).join('、') : '');
+  txt += '<br>' + (byColor.size ? '這個擺放可以轉成：' + [...byColor].map(([c, zs]) => name(c) + '（' + zs.join('、') + '）').join('、') + (byColor.size > 1 ? '，自己選一個' : '') + '，也可以不轉' : '沒有填滿能轉色的區域：只能維持主色');
+  if (need.want >= 0) {
+    const how = need.want === base ? '維持主色（不要轉）' : byColor.has(need.want) ? '遊戲裡用 ' + byColor.get(need.want).join(' 或 ') + ' 的轉色，轉成' + CNAME[need.want] : '';
+    txt += '<br>任務要求 <b>' + name(need.want) + '</b>　' + (how ? '✓ ' + how : '✗');
+  }
+  return '<tr><td>卡牌顏色</td><td>' + txt + '</td></tr>';
+}
+const hasNumTrait = (z) => z.slot > 0 || z.rl > 0 || z.rr > 0;
 function traitRows(run) {
   const prob = run.prob, need = traitNeed(prob.settings), sc = run.r.score;
-  if (!hasNeed(need) && !prob.zones.some((z) => traitText(z))) return '';
+  if (!(need.slot > 0 || need.rl > 0 || need.rr > 0 || prob.zones.some(hasNumTrait))) return cardColorRow(run);
   const t = traitTotals(prob, sc.completeZones), mk = (v, n) => (n > 0 ? (v >= n ? ' ✓' : ' ✗') : '');
-  const names = sc.completeZones.filter((i) => traitText(prob.zones[i])).map((i) => esc2(prob.zones[i].name) + '（' + traitText(prob.zones[i]) + '）');
-  return '<tr><td>特性（填滿的區域加總）</td><td>特性槽 <b>' + t.slot + '</b>' + (need.slot > 0 ? '（條件 ≥ ' + need.slot + mk(t.slot, need.slot) + '）' : '') + '　範圍 左 <b>' + t.rl + '</b>' + (need.rl > 0 ? '（≥ ' + need.rl + mk(t.rl, need.rl) + '）' : '') + ' 右 <b>' + t.rr + '</b>' + (need.rr > 0 ? '（≥ ' + need.rr + mk(t.rr, need.rr) + '）' : '') + (names.length ? '<br>來自：' + names.join('、') : '') + '</td></tr>';
+  const names = sc.completeZones.filter((i) => hasNumTrait(prob.zones[i])).map((i) => esc2(prob.zones[i].name) + '（' + traitText(prob.zones[i]) + '）');
+  return '<tr><td>特性（填滿的區域加總）</td><td>特性槽 <b>' + t.slot + '</b>' + (need.slot > 0 ? '（條件 ≥ ' + need.slot + mk(t.slot, need.slot) + '）' : '') + '　範圍 左 <b>' + t.rl + '</b>' + (need.rl > 0 ? '（≥ ' + need.rl + mk(t.rl, need.rl) + '）' : '') + ' 右 <b>' + t.rr + '</b>' + (need.rr > 0 ? '（≥ ' + need.rr + mk(t.rr, need.rr) + '）' : '') + (names.length ? '<br>來自：' + names.join('、') : '') + '</td></tr>' + cardColorRow(run);
 }
-const traitText = (z) => { const o = []; if (z.slot) o.push('槽+' + z.slot); if (z.rl) o.push('左+' + z.rl); if (z.rr) o.push('右+' + z.rr); return o.join(' '); };
+const traitText = (z) => { const o = []; if (z.slot) o.push('槽+' + z.slot); if (z.rl) o.push('左+' + z.rl); if (z.rr) o.push('右+' + z.rr); if (z.turn) o.push('轉' + CNAME[z.color]); return o.join(' '); };
 
 /* ------------------------------------------------------------ 形狀工具 */
 function parseEffs(t) {
@@ -1173,9 +1421,41 @@ function parseTable(t) {
   const arr = String(t || '').split(/[,，;；\s]+/).filter(Boolean).map((x) => parseFloat(x) / 100);
   return arr.length && arr.every((x) => isFinite(x) && x >= 0) ? arr : null;
 }
+// 顏色下拉的選項（-1 的文字由呼叫端決定）
+const colorOptions = (noneText, sel) => [[-1, noneText]].concat(CNAME.map((n, i) => [i, n])).map(([v, n]) => '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + n + '</option>').join('');
+const COLOR_EMOJI = ['🔴', '🟡', '🟢', '🔵', '🟣'];
+const hasLevel = (r) => r.level !== undefined && r.level !== null && r.level !== '';
+// 配方的可轉顏色（去掉主色、重複與亂值）
+const altsOf = (alts, main) => (Array.isArray(alts) ? [...new Set(alts)].filter((c) => Number.isInteger(c) && c >= 0 && c < 5 && c !== main).sort() : []);
+// 例：🟣↔🔴🔵 Lv.12
+const cardTag = (r) => {
+  const main = r.color >= 0 ? r.color : -1, alts = altsOf(r.alts, main);
+  return (main >= 0 ? COLOR_EMOJI[main] : '') + (alts.length ? '↔' + alts.map((c) => COLOR_EMOJI[c]).join('') : '') + (hasLevel(r) ? 'Lv.' + r.level : '');
+};
+function bindCardInfo() {
+  const c = $('#cColor'), l = $('#cLevel'), box = $('#cAlts'); if (!c || !l || !box) return;
+  const cur = state.cardColor >= 0 ? state.cardColor : -1;
+  c.innerHTML = colorOptions('未設定', cur); c.value = String(cur);
+  l.value = state.cardLevel === '' || state.cardLevel == null ? '' : state.cardLevel;
+  const alts = altsOf(state.cardAlts, cur);
+  box.innerHTML = '';
+  CNAME.forEach((n, i) => {
+    const lb = h('label', alts.includes(i) ? 'on' : i === cur ? 'off' : '');
+    lb.innerHTML = '<input type="checkbox" data-c="' + i + '"' + (alts.includes(i) ? ' checked' : '') + (i === cur ? ' disabled' : '') + '><span class="dot" style="background:' + COLORS[i] + '"></span>' + n;
+    lb.querySelector('input').onchange = (e) => {
+      const set = new Set(altsOf(state.cardAlts, state.cardColor)); if (e.target.checked) set.add(i); else set.delete(i);
+      state.cardAlts = [...set].sort(); lb.classList.toggle('on', e.target.checked); save(); updateBaseHint(); updateReady();
+    };
+    box.appendChild(lb);
+  });
+  c.onchange = () => { state.cardColor = +c.value; state.cardAlts = altsOf(state.cardAlts, state.cardColor); save(); bindCardInfo(); updateBaseHint(); updateReady(); };
+  l.oninput = () => { state.cardLevel = l.value === '' ? '' : Math.max(0, Math.min(999, Math.floor(+l.value) || 0)); save(); };
+}
 function bindSettings() {
+  { const w = $('#sWantColor'); if (w) w.innerHTML = colorOptions('不限', -1); }
+  bindCardInfo();
   const st = state.settings;
-  const map = [['#sLimit', 'limit', 'num'], ['#sRot', 'rotation', 'bool'], ['#sOv', 'overlap', 'bool'], ['#sCap', 'cap', 'num'], ['#sTable', 'table', 'str'], ['#sGoal', 'goal', 'str'], ['#sWA', 'wAtk', 'num'], ['#sWD', 'wDef', 'num'], ['#sTime', 'timeSec', 'num'], ['#sMinD', 'minBaseDef', 'num'], ['#sMinA', 'minBaseAtk', 'num'], ['#sMinSlot', 'minSlots', 'num'], ['#sMinRL', 'minRangeL', 'num'], ['#sMinRR', 'minRangeR', 'num'], ['#sMaxP', 'maxPenalty', 'opt'], ['#sFixEff', 'fixEff', 'bool'], ['#sWasm', 'useWasm', 'bool'], ['#sOut', 'outside', 'bool'], ['#sNative', 'useNative', 'bool'], ['#sThreads', 'threads', 'opt0']];
+  const map = [['#sLimit', 'limit', 'num'], ['#sRot', 'rotation', 'bool'], ['#sOv', 'overlap', 'bool'], ['#sCap', 'cap', 'num'], ['#sTable', 'table', 'str'], ['#sGoal', 'goal', 'str'], ['#sWA', 'wAtk', 'num'], ['#sWD', 'wDef', 'num'], ['#sTime', 'timeSec', 'num'], ['#sMinD', 'minBaseDef', 'num'], ['#sMinA', 'minBaseAtk', 'num'], ['#sMinSlot', 'minSlots', 'num'], ['#sMinRL', 'minRangeL', 'num'], ['#sMinRR', 'minRangeR', 'num'], ['#sWantColor', 'wantColor', 'num'], ['#sMaxP', 'maxPenalty', 'opt'], ['#sFixEff', 'fixEff', 'bool'], ['#sWasm', 'useWasm', 'bool'], ['#sOut', 'outside', 'bool'], ['#sNative', 'useNative', 'bool'], ['#sThreads', 'threads', 'opt0']];
   for (const [sel, key, type] of map) {
     const el = $(sel);
     if (type === 'bool') el.checked = !!st[key]; else el.value = (key === 'minBaseDef' || key === 'minBaseAtk' || key === 'minSlots' || key === 'minRangeL' || key === 'minRangeR' || key === 'threads') && !st[key] ? '' : st[key];
@@ -1195,14 +1475,15 @@ function updateBaseHint() {
   let capA = 0, capD = 0, allA = 0, allD = 0;
   effZones().forEach((z) => { allA += z.atk || 0; allD += z.def || 0; if (usable.has(z.color)) { capA += z.atk || 0; capD += z.def || 0; } });
   const minD = Math.max(0, +st.minBaseDef || 0), minA = Math.max(0, +st.minBaseAtk || 0);
-  const nd = traitNeed(st), capT = { slot: 0, rl: 0, rr: 0 };
-  effZones().forEach((z) => { if (usable.has(z.color)) TRAIT_KEYS.forEach((k) => { capT[k] += z[k] | 0; }); });
-  const badT = nd.slot > capT.slot || nd.rl > capT.rl || nd.rr > capT.rr;
+  const nd = traitNeed(st), capT = { slot: 0, rl: 0, rr: 0, col: 0 };
+  effZones().forEach((z) => { if (usable.has(z.color)) { ['slot', 'rl', 'rr'].forEach((k) => { capT[k] += z[k] | 0; }); if (nd.col && z.turn && z.color === nd.want) capT.col++; } });
+  const badT = nd.slot > capT.slot || nd.rl > capT.rl || nd.rr > capT.rr || nd.col > capT.col;
   const bad = minD > capD || minA > capA || badT;
   el.classList.toggle('warn', bad);
   el.textContent = '「基礎」＝填滿的區域的攻／防加總（遊戲左邊的「基礎攻擊力／基礎防禦力」），和平均效能、懲罰倍率無關；0 或留空＝不限制，求解只找達標的擺放，再照上方目標選最好的。' +
     '　能填的區域全部加起來：防禦 ' + capD + '、攻擊 ' + capA + (capD !== allD || capA !== allA ? '（有些區域沒有可用的同色粒子）' : '') + '。' +
-    (hasNeed(nd) ? '　特性（特性槽／範圍）＝填滿的區域在「✦ 特性槽＋、範圍 左＋右＋」填的數值加總（範圍最多 ' + RANGE_MAX + '），能填的區域全部加起來：特性槽 ' + capT.slot + '、範圍 左 ' + capT.rl + ' 右 ' + capT.rr + '。' : '') +
+    (nd.col ? '　卡牌顏色要是' + CNAME[nd.want] + (state.cardColor >= 0 ? '（主色是' + CNAME[state.cardColor] + '）' : '（主色沒設定）') + '：要填滿一個勾了「🎨 轉色」的' + CNAME[nd.want] + '色區域，能填的有 ' + capT.col + ' 個。' : '') +
+    (nd.slot > 0 || nd.rl > 0 || nd.rr > 0 ? '　特性（特性槽／範圍）＝填滿的區域在「✦ 特性槽＋、範圍 左＋右＋」填的數值加總（範圍最多 ' + RANGE_MAX + '），能填的區域全部加起來：特性槽 ' + capT.slot + '、範圍 左 ' + capT.rl + ' 右 ' + capT.rr + '。' : '') +
     (bad ? '　⚠ 門檻比這個還高，一定無解。' : '');
 }
 function goalUi() {
@@ -1230,8 +1511,10 @@ const EXTRA_KEYS = new Set(((BUILTIN && BUILTIN.inventories) || []).flatMap((inv
 function buildProblem(goal) {
   const cells = Object.keys(state.board).map((k) => { const [c, row] = keyToOff(k); return offToAxial(c, row); });
   // 合併的區域：格子相加、名稱用「Z1+Z3」，數值取最前面那個（src＝原本的區域編號，只給介面對回去用）
-  const zones = effZones().map((z) => ({ color: z.color, cells: [].concat(...z.members.map((j) => zonesNow[j].cells)), atk: z.atk, def: z.def, name: z.members.map((j) => zonesNow[j].name).join('+'), must: !!z.must, waive: 0, wtype: 'all', src: z.members.slice(), slot: z.slot | 0, rl: z.rl | 0, rr: z.rr | 0 }));
-  const st = state.settings;
+  const zones = effZones().map((z) => ({ color: z.color, cells: [].concat(...z.members.map((j) => zonesNow[j].cells)), atk: z.atk, def: z.def, name: z.members.map((j) => zonesNow[j].name).join('+'), must: !!z.must, waive: 0, wtype: 'all', src: z.members.slice(), slot: z.slot | 0, rl: z.rl | 0, rr: z.rr | 0, turn: !!z.turn }));
+  const st = state.settings, tn = traitNeed(st);
+  const alts = altsOf(state.cardAlts, state.cardColor);
+  zones.forEach((z) => { z.col = tn.col && z.turn && z.color === tn.want ? 1 : 0; }); // 轉色轉成「該區域的顏色」
   const stacks = Solver.filterColors(state.stacks.map((s) => ({ color: s.color, cells: s.shape, effs: stackEffs(s), name: CNAME[s.color] + s.shape.length + '格', extra: EXTRA_KEYS.has(s.color + '|' + JSON.stringify(s.shape)) })), st.useColors); // extra＝額外粒子（6～8 格的大形狀）：搜尋空間大很多，求解時先不用它們快速解一輪
   const gw = Solver.goalWeights(goal || st.goal, +st.wAtk, +st.wDef);
   const gwv = {}; for (const t of ['disc', 'overlap', 'out']) { const n = Math.max(0, Math.min(9, Math.floor(+(st.gw || {})[t] || 0))); if (n > 0) gwv[t] = n; }
@@ -1240,16 +1523,17 @@ function buildProblem(goal) {
     // 有固定免除「整體／重疊」時，重疊（至少免費的那一次）是可以接受的 → 自動允許重疊；有「超界」免除時自動允許超界擺放（超過免除的部分照樣扣懲罰）
     settings: { limit: Math.max(1, st.limit | 0), rotation: !!st.rotation, fixEff: st.fixEff !== false, allowOverlap: !!st.overlap || !!gwv.overlap,
       allowOutside: !!st.outside || !!gwv.out,
-      globalWaive: gwv, penaltyCap: Math.max(1, st.cap | 0), penaltyTable: parseTable(st.table) || undefined, wAtk: gw.wAtk, wDef: gw.wDef, minBaseDef: Math.max(0, +st.minBaseDef || 0), minBaseAtk: Math.max(0, +st.minBaseAtk || 0), minSlots: traitNeed(st).slot, minRangeL: traitNeed(st).rl, minRangeR: traitNeed(st).rr, maxPenalty: st.maxPenalty === '' || st.maxPenalty == null ? undefined : Math.max(0, Math.floor(+st.maxPenalty) || 0) },
+      globalWaive: gwv, penaltyCap: Math.max(1, st.cap | 0), penaltyTable: parseTable(st.table) || undefined, wAtk: gw.wAtk, wDef: gw.wDef, minBaseDef: Math.max(0, +st.minBaseDef || 0), minBaseAtk: Math.max(0, +st.minBaseAtk || 0), minSlots: traitNeed(st).slot, minRangeL: traitNeed(st).rl, minRangeR: traitNeed(st).rr, wantColor: tn.want, baseColor: state.cardColor, altColors: alts, maxPenalty: st.maxPenalty === '' || st.maxPenalty == null ? undefined : Math.max(0, Math.floor(+st.maxPenalty) || 0) },
   };
 }
 // 回傳 { msg, tab }（缺什麼、該去哪個分頁補），沒問題回傳 null
 function validate(p) {
-  if (!p.zones.length) return { msg: '板子上還沒有彩色區域。先選一個地圖，或用「📷 截圖匯入」。', tab: 'zones' };
+  if (!p.zones.length) return { msg: '板子上還沒有彩色區域。先從「📚 配方庫」載入一張，或用「📷 截圖匯入」。', tab: 'zones' };
   if (!p.zones.some((z) => z.atk > 0 || z.def > 0 || z.must)) return { msg: '所有區域的攻擊／防禦都是 0，請先填「區域」分頁的數值。', tab: 'zones' };
   if (!p.stacks.some((s) => s.effs.length)) return { msg: state.stacks.length ? '目前勾選的顏色裡沒有粒子（見「粒子」分頁的顏色開關），或效能欄沒寫。' : '還沒有粒子庫存，請到「粒子」分頁加入。', tab: 'stacks' };
   const colors = new Set(p.stacks.filter((s) => s.effs.length).map((s) => s.color));
-  { const nd = traitNeed(p.settings), cap = { slot: 0, rl: 0, rr: 0 }; p.zones.forEach((z) => { if (colors.has(z.color)) TRAIT_KEYS.forEach((k) => { cap[k] += z[k] | 0; }); });
+  { const nd = traitNeed(p.settings), cap = { slot: 0, rl: 0, rr: 0, col: 0 }; p.zones.forEach((z) => { if (colors.has(z.color)) TRAIT_KEYS.forEach((k) => { cap[k] += z[k] | 0; }); });
+    if (nd.col > cap.col) return { msg: '任務要求卡牌顏色是' + CNAME[nd.want] + '，要靠轉色，但沒有任何能用同色粒子填滿的「' + CNAME[nd.want] + '色轉色區域」。請在' + CNAME[nd.want] + '色區域勾「🎨 轉成' + CNAME[nd.want] + '色」，或把條件改成不限。', tab: 'zones' };
     if (hasNeed(nd) && (nd.slot > cap.slot || nd.rl > cap.rl || nd.rr > cap.rr)) return { msg: '任務條件（' + needText(nd) + '）比所有能填的區域的特性加起來還高：特性槽 ' + cap.slot + '、範圍 左 ' + cap.rl + ' 右 ' + cap.rr + '。請確認各區域的「✦ 特性槽＋／範圍」有填對，或降低門檻。', tab: 'zones' }; }
   const lost = p.zones.filter((z) => z.must && !colors.has(z.color));
   if (lost.length) return { msg: '「一定要觸發」的 ' + lost.map((z) => z.name + '（' + CNAME[z.color] + '）').join('、') + ' 沒有可用的同色粒子，不可能填滿。請加入／勾選該色粒子，或取消「一定要觸發」。', tab: 'zones' };
@@ -1395,6 +1679,29 @@ function setRunningUI(on) {
   $('#barBox').hidden = !on;
 }
 function scheduleRunUI() { if (!runUITimer) runUITimer = setTimeout(() => { runUITimer = 0; renderRuns(); scheduleDraw(); }, 200); }
+// 解一個問題，回傳最好的解。run 只需要 { prob }（算分用）。isCancelled：使用者按停止；setCancel：登記目前這一輪怎麼中止
+async function solveBest(prob, per, hooks, run, isCancelled, setCancel) {
+  const need = traitNeed(prob.settings);
+  const solveAny = (pb, ms) => (hasNeed(need) ? solveTraits(pb, need, ms, hooks, run) : solveOnce(pb, ms, hooks));
+  const go = async (pb, ms) => { const hd = solveAny(pb, ms); setCancel(hd.cancel); const res = await hd.promise; setCancel(null); return res; };
+  const t0 = Date.now();
+  const results = []; // [{ r, status }]
+  // 粒子庫存有「額外粒子」（6～8 格的大形狀）時，搜尋空間會大很多、常常很久才找到第一個解：
+  // 先只用一般粒子快速解一輪（通常幾秒就有可用的答案、畫面立刻有結果），再用完整庫存把剩下的時間拿去找更好的。
+  const lite = prob.stacks.some((q) => q.extra) && prob.stacks.some((q) => !q.extra) ? Object.assign({}, prob, { stacks: prob.stacks.filter((q) => !q.extra) }) : null;
+  if (lite) {
+    const rA = await go(lite, Math.min(Math.round(per * 0.4), 12000)); results.push(rA);
+    if (rA.status !== 'stopped' && !isCancelled()) { const left = per - (Date.now() - t0); if (left > 300) results.push(await go(prob, left)); } // 按了停止就不跑第二輪
+  } else results.push(await go(prob, per));
+  // 取最好的那個（兩輪都有解時比分數）；狀態以最後完整庫存那輪為準（它跑完＝最優）
+  const scored = results.map((x) => (x.r && x.r.pieces && x.r.pieces.length ? { x, sc: scoreOf(run, x.r.pieces) } : null)).filter(Boolean);
+  scored.sort((p, q) => q.sc.value - p.sc.value);
+  const last = results[results.length - 1];
+  const r = scored.length ? Object.assign({}, scored[0].x.r, { score: scored[0].sc, value: scored[0].sc.value }) : last.r;
+  const status = last.status === 'proved' && lite && results.length < 2 ? 'timeout' : last.status;
+  r.ms = Date.now() - t0; r.nodes = results.reduce((a, x) => a + ((x.r && x.r.nodes) || 0), 0);
+  return { r, status, lastR: last.r };
+}
 async function runGoals(goals) {
   if (running) return;
   const err = validate(buildProblem(goals[0]));
@@ -1417,32 +1724,10 @@ async function runGoals(goals) {
         progress: (p) => setProgress(p, goals.length > 1 ? run.label : ''),
         improve: (b) => { const sc = scoreOf(run, b.pieces); if (sc.value > shown + 1e-9) { shown = sc.value; run.r = { pieces: b.pieces, score: sc, value: sc.value }; scheduleRunUI(); } },
       };
-      const need = traitNeed(prob.settings);
-      const solveAny = (pb, ms) => (hasNeed(need) ? solveTraits(pb, need, ms, hooks, run) : solveOnce(pb, ms, hooks));
-      const t0 = Date.now();
-      const results = []; // [{ r, status }]
-      // 粒子庫存有「額外粒子」（6～8 格的大形狀）時，搜尋空間會大很多、常常很久才找到第一個解：
-      // 先只用一般粒子快速解一輪（通常幾秒就有可用的答案、畫面立刻有結果），再用完整庫存把剩下的時間拿去找更好的。
-      const lite = prob.stacks.some((q) => q.extra) && prob.stacks.some((q) => !q.extra) ? Object.assign({}, prob, { stacks: prob.stacks.filter((q) => !q.extra) }) : null;
-      if (lite) {
-        const hA = solveAny(lite, Math.min(Math.round(per * 0.4), 12000));
-        curCancel = hA.cancel; const rA = await hA.promise; curCancel = null; results.push(rA);
-        if (rA.status === 'stopped' || cancelled) { /* 使用者按了停止：不再跑第二輪 */ }
-        else { const left = per - (Date.now() - t0); if (left > 300) { const hB = solveAny(prob, left); curCancel = hB.cancel; results.push(await hB.promise); curCancel = null; } }
-      } else {
-        const h1 = solveAny(prob, per);
-        curCancel = h1.cancel; results.push(await h1.promise); curCancel = null;
-      }
-      // 取最好的那個（兩輪都有解時比分數）；狀態以最後完整庫存那輪為準（它跑完＝最優）
-      const scored = results.map((x) => (x.r && x.r.pieces && x.r.pieces.length ? { x, sc: scoreOf(run, x.r.pieces) } : null)).filter(Boolean);
-      scored.sort((p, q) => q.sc.value - p.sc.value);
-      const last = results[results.length - 1];
-      const r = scored.length ? Object.assign({}, scored[0].x.r, { score: scored[0].sc, value: scored[0].sc.value }) : last.r;
-      const status = last.status === 'proved' && lite && results.length < 2 ? 'timeout' : last.status;
-      r.ms = Date.now() - t0; r.nodes = results.reduce((a, x) => a + ((x.r && x.r.nodes) || 0), 0);
+      const { r, status, lastR } = await solveBest(prob, per, hooks, run, () => cancelled, (c) => { curCancel = c; });
       run.r = r;
       const has = run.r && run.r.pieces && run.r.pieces.length;
-      run.status = has ? status : (last.r.infeasible ? 'infeasible' : status === 'proved' ? 'none' : status);
+      run.status = has ? status : (lastR.infeasible ? 'infeasible' : status === 'proved' ? 'none' : status);
       run.ms = r.ms; run.nodes = r.nodes;
       if (has) logCard(run);
       renderRuns(); scheduleDraw();
@@ -1491,8 +1776,8 @@ function updateBadge() {
   const b = $('#resultBadge'), run = activeRun();
   if (!run || !run.r.score || !state.ui.showPieces || isEdit()) { b.hidden = true; return; }
   const s = run.r.score;
-  const need = traitNeed(run.prob.settings), tot = traitTotals(run.prob, s.completeZones), showT = hasNeed(need) || run.prob.zones.some((z) => traitText(z));
-  b.innerHTML = run.label + '　攻擊 <b>' + Math.round(s.finalAtk) + '</b>　防禦 <b>' + Math.round(s.finalDef) + '</b>' + (showT ? '　特性槽 <b>' + tot.slot + '</b>　範圍 左 <b>' + tot.rl + '</b> 右 <b>' + tot.rr + '</b>' : '');
+  const need = traitNeed(run.prob.settings), tot = traitTotals(run.prob, s.completeZones), showT = need.slot > 0 || need.rl > 0 || need.rr > 0 || run.prob.zones.some(hasNumTrait);
+  b.innerHTML = run.label + '　攻擊 <b>' + Math.round(s.finalAtk) + '</b>　防禦 <b>' + Math.round(s.finalDef) + '</b>' + (showT ? '　特性槽 <b>' + tot.slot + '</b>　範圍 左 <b>' + tot.rl + '</b> 右 <b>' + tot.rr + '</b>' : '') + (need.want >= 0 ? '　顏色 <b>' + CNAME[need.want] + '</b>' : '');
   b.hidden = false;
 }
 // 無解／找不到時的診斷：每個區域「單獨」能不能填滿，哪些區域是被粒子的顏色／形狀／數量／粒子數上限卡住
@@ -1683,6 +1968,12 @@ function renderGuide(run) {
 /* ------------------------------------------------------------ 卡牌紀錄（每次求解的攻防自動記下來，存在瀏覽器裡） */
 const fmtTime = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
 const piecesText = (ps) => (ps || []).map((p) => CNAME[p.color] + p.size + '格@' + p.eff).join(' / ');
+// 這個擺放做出來的卡能是什麼顏色：主色＋填滿的轉色區域的顏色（主色沒設定就不知道）
+function cardColorsOf(run) {
+  const base = run.prob.settings.baseColor, sc = run.r.score;
+  if (!(base >= 0)) return [];
+  return [base].concat([...new Set(sc.completeZones.map((i) => run.prob.zones[i]).filter((z) => z.turn && z.color !== base).map((z) => z.color))]);
+}
 function logCard(run) {
   const sc = run.r && run.r.score; if (!sc || !run.r.pieces || !run.r.pieces.length) return;
   const recipe = state.curRecipe && state.curRecipeSig === run.sig ? state.curRecipe : '';
@@ -1701,6 +1992,8 @@ function logCard(run) {
     baseAtk: sc.atk, baseDef: sc.def, minBaseDef: minDef, minBaseAtk: minAtk, avg: Math.round(sc.avg * 10) / 10, mult: Math.round(sc.mult * 1000) / 1000, n: sc.n, limit: run.prob.settings.limit,
     pen: { disc: sc.disc, over: sc.over, overlap: sc.overlap, out: sc.out },
     zones: sc.completeZones.map((i) => ({ name: run.prob.zones[i].name, atk: run.prob.zones[i].atk, def: run.prob.zones[i].def })),
+    colors: cardColorsOf(run),
+    rl: Math.min(4, traitTotals(run.prob, sc.completeZones).rl), rr: Math.min(4, traitTotals(run.prob, sc.completeZones).rr), slots: traitTotals(run.prob, sc.completeZones).slot,
     pieces, note: '',
   });
   save(); renderCards();
@@ -1732,7 +2025,9 @@ function renderCards() {
     det.appendChild(h('div', 'cdet', '填滿：' + (c.zones.length ? c.zones.map((z) => z.name + '(' + z.atk + '/' + z.def + ')').join('、') : '無') +
       '　基礎 ' + c.baseAtk + ' / ' + c.baseDef + (c.minBaseDef || c.minBaseAtk ? '（任務條件：' + [c.minBaseDef ? '防禦 ≥ ' + c.minBaseDef : '', c.minBaseAtk ? '攻擊 ≥ ' + c.minBaseAtk : ''].filter(Boolean).join('、') + '）' : '') + '　懲罰 超界' + (c.pen.out || 0) + '・重疊' + c.pen.overlap + '・乖離' + c.pen.disc + '・過載' + c.pen.over));
     det.appendChild(h('div', 'cdet', '粒子：' + piecesText(c.pieces)));
-    if (c.snap && state.snaps[c.snap]) { const lb = h('button', 'ghost', '🗺 載入當時的地圖與數值'); lb.title = '把板子、各區域數值與任務條件還原成這筆紀錄求解當時的樣子'; lb.onclick = (e) => { e.stopPropagation(); if (applyMap(state.snaps[c.snap], c.recipe)) toast('已還原這筆紀錄的地圖與數值', 'good'); }; det.appendChild(lb); }
+    if (c.snap && state.snaps[c.snap]) { const lb = h('button', 'ghost', '🗺 載入當時的配方與數值'); lb.title = '把板子、各區域數值與任務條件還原成這筆紀錄求解當時的樣子'; lb.onclick = (e) => { e.stopPropagation(); if (applyMap(state.snaps[c.snap], '')) toast('已還原這筆紀錄當時的內容。它不會自動寫回配方；要保留請到「📚 配方庫」命名儲存', 'good', 6000); }; det.appendChild(lb); }
+    const ap = h('button', 'ghost', '⚔ 加入卡池'); ap.title = '把這張卡（攻、防、能做成的顏色）加到編組推薦的卡池'; ap.onclick = (e) => { e.stopPropagation(); const card = cardFromLog(c); addToPool(card); toast('已加入卡池：' + card.name + (card.colors.length ? '' : '（不知道顏色，請到「⚔ 編組」勾）'), 'good'); };
+    det.appendChild(ap);
     const note = h('input', 'cnote'); note.type = 'text'; note.value = c.note || ''; note.placeholder = '備註（例如：已在遊戲裡製作）';
     note.onchange = () => { c.note = note.value; save(); };
     row.append(top, st, det, note);
@@ -1749,57 +2044,611 @@ function cardsCsv() {
 $('#btnCardsCsv').onclick = () => { if (!state.cards.length) { toast('還沒有紀錄可以匯出', 'bad'); return; } download('infalsus-cards.csv', cardsCsv(), 'text/csv;charset=utf-8'); };
 $('#btnCardsClear').onclick = () => { if (state.cards.length && confirm('清除全部 ' + state.cards.length + ' 筆卡牌紀錄？（無法復原；建議先匯出 CSV）')) { state.cards = []; save(); renderCards(); } };
 
-/* ------------------------------------------------------------ 地圖、匯入匯出 */
-function renderRecipes() {
-  const sel = $('#recipeSel'); const keep = sel.value; sel.innerHTML = '';
-  const none = h('option', '', '（目前的板子，未對應地圖）'); none.value = ''; sel.appendChild(none);
-  const addGroup = (label, items) => {
-    if (!items.length) return;
-    const g = document.createElement('optgroup'); g.label = label;
-    items.forEach(([v, t]) => { const o = h('option', '', t); o.value = v; g.appendChild(o); });
-    sel.appendChild(g);
+/* ------------------------------------------------------------ 配方、匯入匯出 */
+/* ------------------------------------------------------------ 編組推薦（戰鬥模擬在 src/deck.js） */
+const newCardId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmtNum = (v) => Math.round(v).toLocaleString('en-US');
+const colorName = (c) => (c >= 0 ? COLOR_EMOJI[c] + CNAME[c] : '未設定');
+// 特性清單（data/traits.json，遊戲內讀到的）；自訂特性另外多兩種只有 Boss 有的效果
+const TRAIT_DATA = BUILTIN.traits || { traits: [], triggers: {}, effects: {} };
+const TRAIT_MAP = Object.fromEntries(TRAIT_DATA.traits.map((t) => [t.name, t]));
+const EFFECT_NAMES = Object.assign({}, TRAIT_DATA.effects, { foeAtkZeroUnless: '對手攻擊力歸零（對手那張是指定顏色除外）', critUp: '暴擊（BREAK）傷害 +X%' });
+const TRAIT_FAMILY = { attack: '攻擊', recovery: '回復', concentration: '集中強化（加攻）', rigor: '精神強化（加防）', amplify: '增強（攻防）', debuff: '削弱對手' };
+function traitDesc(t) {
+  const d = typeof t === 'string' ? TRAIT_MAP[t] : t;
+  if (!d) return String(t);
+  const eff = (EFFECT_NAMES[d.effect] || d.effect).replace('X', d.value);
+  return (TRAIT_DATA.triggers[d.trigger] || d.trigger) + '：' + eff + (d.effect === 'foeAtkZeroUnless' ? '（' + colorName(d.color) + '除外）' : '');
+}
+const traitLabel = (t) => (typeof t === 'string' ? t : '自訂：' + traitDesc(t));
+// 特性選擇器：已選的標籤＋下拉加入；custom＝可以自訂（對手用）
+function traitPicker(list, max, custom, changed) {
+  const box = h('div', 'tpick');
+  const paint = () => {
+    box.innerHTML = '';
+    list.forEach((t, k) => {
+      const chip = h('span', 'tchip'); chip.title = traitDesc(t); chip.append(traitLabel(t));
+      const x = h('button', 'tdel', '✕'); x.title = '移除這個特性'; x.onclick = () => { list.splice(k, 1); paint(); changed(); }; chip.appendChild(x); box.appendChild(chip);
+    });
+    if (list.length >= max) return;
+    const sel = h('select', 'tadd'); sel.appendChild(Object.assign(h('option', '', '＋ 特性'), { value: '' }));
+    Object.entries(TRAIT_FAMILY).forEach(([fam, label]) => {
+      const g = document.createElement('optgroup'); g.label = label;
+      TRAIT_DATA.traits.filter((t) => t.family === fam).forEach((t) => { const o = h('option', '', t.name); o.value = t.name; o.title = traitDesc(t.name); g.appendChild(o); });
+      sel.appendChild(g);
+    });
+    if (custom) sel.appendChild(Object.assign(h('option', '', '自訂（Boss 用）…'), { value: '*' }));
+    sel.onchange = () => { if (sel.value === '*') { sel.replaceWith(customEditor()); return; } if (sel.value) { list.push(sel.value); paint(); changed(); } };
+    box.appendChild(sel);
   };
-  // 內建地圖：自己的存檔裡有同名的就以存檔為準（只列一次）；存檔不見時，內建的還在
-  addGroup('內建地圖（程式內附，有些已填好各區域攻防）', (BUILTIN.recipes || []).map((r, i) => ['preset:' + i, r.name]).filter(([, n]) => !state.recipes[n]));
-  addGroup('我的存檔', Object.keys(state.recipes).map((n) => ['my:' + n, n]));
-  if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  const customEditor = () => {
+    const ed = h('div', 'tcustom');
+    const trig = h('select', 'ctrig'); trig.innerHTML = Object.entries(TRAIT_DATA.triggers).map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('');
+    const eff = h('select', 'ceff'); eff.innerHTML = Object.entries(EFFECT_NAMES).map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('');
+    const val = h('input', 'cval'); val.type = 'number'; val.min = 0; val.step = '0.1'; val.placeholder = 'X（%）';
+    const col = h('select', 'ccol'); col.innerHTML = colorOptions('除外顏色', -1); col.hidden = true;
+    trig.value = 'inPhase'; eff.value = 'atkUp';
+    eff.onchange = () => { col.hidden = eff.value !== 'foeAtkZeroUnless'; val.hidden = eff.value === 'foeAtkZeroUnless'; };
+    const ok = h('button', 'cok', '加入'); ok.onclick = () => {
+      const zero = eff.value === 'foeAtkZeroUnless';
+      if (!zero && !(+val.value > 0)) { toast('請填數值 X', 'bad'); val.focus(); return; }
+      list.push({ trigger: trig.value, effect: eff.value, value: zero ? 1 : +val.value, color: zero ? +col.value : undefined }); paint(); changed();
+    };
+    const no = h('button', 'ghost', '取消'); no.onclick = paint;
+    ed.append(trig, eff, val, col, ok, no);
+    return ed;
+  };
+  paint();
+  return box;
 }
-function loadRecipeByValue(v) {
-  let r = null;
-  if (v.indexOf('preset:') === 0) r = (BUILTIN.recipes || [])[+v.slice(7)]; else if (v.indexOf('my:') === 0) r = state.recipes[v.slice(3)];
-  if (!r) return false;
-  return applyMap(r, r.name || v.slice(v.indexOf(':') + 1));
+function rangeInputs(obj, changed) {
+  const wrap = h('div', 'rng');
+  [['rl', '範圍左'], ['rr', '右']].forEach(([k, label]) => {
+    const lb = h('label'); lb.append(label);
+    const inp = h('input', k); inp.type = 'number'; inp.min = 0; inp.max = 4; inp.placeholder = '0'; inp.value = obj[k] || '';
+    inp.onchange = () => { obj[k] = inp.value === '' ? 0 : Math.max(0, Math.min(4, Math.floor(+inp.value) || 0)); changed(); };
+    lb.appendChild(inp); wrap.appendChild(lb);
+  });
+  return wrap;
 }
+// 輸入一改就重算（稍等一下再算，卡多時要一兩秒）
+let deckTimer = 0, deckRes = null, deckView = -1;
+function deckChanged() {
+  save(); deckView = -1; clearTimeout(deckTimer);
+  if (crafting) return; // 製卡中不搶 CPU，做完再算
+  stopDeckCalc();
+  const box = $('#deckResult'); box.classList.add('busy');
+  deckTimer = setTimeout(computeDeck, 60);
+}
+let deckWorker = null, deckWorkerURL = null;
+function stopDeckCalc() { clearTimeout(deckTimer); if (deckWorker) { deckWorker.terminate(); deckWorker = null; } const box = $('#deckResult'); if (box) box.classList.remove('busy'); }
+function computeDeck() {
+  stopDeckCalc();
+  const d = state.deck;
+  const c = d.craft, cards = (c.use !== false ? craftedCards() : []).concat(c.pool !== false ? d.pool : []);
+  const opts = { level: d.level, colorPct: d.colorPct, near: d.near, brk: d.brk, minHp: d.minHp, priority: d.priority === 'dmg' ? 'dmg' : 'hp', unique: d.unique, stack: d.stack, catalog: TRAIT_MAP };
+  if (c.auto !== false) opts.auto = { traits: haveTraits(), dup: !!c.dup, timeMs: 4000 };
+  const show = (res) => { deckRes = res; $('#deckResult').classList.remove('busy'); renderDeckResult(); };
+  const here = () => show(DeckOpt.optimize(cards, d.opp, opts));
+  if (!opts.auto || !cards.some((x) => x.auto && x.on !== false)) { here(); return; }
+  const box = $('#deckResult'); box.classList.add('busy');
+  if (!box.querySelector('.calcing')) box.prepend(h('div', 'hint calcing', '正在配卡片、位置、特性和範圍…（約 4 秒）'));
+  try {
+    if (!deckWorkerURL) deckWorkerURL = URL.createObjectURL(new Blob([$('#deck-src').textContent + '\n;onmessage = (e) => { const m = e.data, r = self.DeckOpt.optimize(m.cards, m.opp, m.opts); postMessage(r.raw); };'], { type: 'text/javascript' }));
+    const w = new Worker(deckWorkerURL); deckWorker = w;
+    const opp = clone(d.opp);
+    w.onmessage = (e) => { if (deckWorker !== w) return; w.terminate(); deckWorker = null; show(DeckOpt.finish(e.data.best, e.data.front, opp, opts, e.data.extra)); };
+    w.onerror = () => { if (deckWorker !== w) return; w.terminate(); deckWorker = null; here(); };
+    w.postMessage({ cards, opp, opts });
+  } catch (e) { deckWorker = null; setTimeout(here, 30); }
+}
+function renderDeckOpp() {
+  const box = $('#deckOpp'); box.innerHTML = '';
+  state.deck.opp.forEach((o, i) => {
+    const col = h('div', 'deck-col');
+    col.appendChild(h('div', 'nm', '第 ' + (i + 1) + ' 張'));
+    const sel = h('select', 'ocolor'); sel.innerHTML = colorOptions('顏色', o.color); sel.onchange = () => { o.color = +sel.value; deckChanged(); };
+    col.appendChild(sel);
+    ['atk', 'def'].forEach((k) => {
+      const lb = h('label'); lb.append(k === 'atk' ? '攻' : '防');
+      const inp = h('input', 'o' + k); inp.type = 'number'; inp.min = 0; inp.placeholder = '100（空格）'; inp.value = o[k];
+      inp.onchange = () => { o[k] = inp.value === '' ? '' : Math.max(0, +inp.value || 0); deckChanged(); };
+      lb.appendChild(inp); col.appendChild(lb);
+    });
+    col.appendChild(rangeInputs(o, deckChanged));
+    col.appendChild(traitPicker(o.traits, 12, true, deckChanged));
+    box.appendChild(col);
+  });
+}
+function renderDeckResult() {
+  const box = $('#deckResult'); box.innerHTML = '';
+  const d = state.deck, res = deckRes;
+  if (!res || !res.cards) { box.appendChild(h('p', 'hint', '還沒有可用的卡。按下面「🛠 自動製卡」的「開始製卡」，或到「我的卡池」新增。')); return; }
+  const front = res.front, view = deckView >= 0 && front[deckView] ? res.detail(front[deckView]) : res.best;
+  if (!res.feasible && deckView < 0) box.appendChild(h('div', 'msg', '沒有任何排法能在剩血至少 ' + (+d.minHp || 0) + '% 的情況下撐到最後。下面是剩血最多的一組。'));
+  else if (d.priority !== 'dmg' && deckView < 0 && view.lostPct < 100) box.appendChild(h('div', 'msg', '沒找到能打贏（對手扣血滿 100%）的排法。下面是扣血最多的一組。'));
+  const cols = h('div', 'deck-cols');
+  view.slots.forEach((sl, i) => {
+    const o = d.opp[i], col = h('div', 'deck-col' + (sl.mult > 1 ? ' adv' : '') + (sl.card ? '' : ' empty'));
+    col.appendChild(h('div', 'muted', '第 ' + (i + 1) + ' 階段・對手 ' + (o.color >= 0 ? colorName(o.color) : '無色')));
+    const nm = h('div', 'nm', sl.card ? sl.card.name || '（未命名）' : '空著'); nm.title = nm.textContent; col.appendChild(nm);
+    if (sl.card) {
+      const colors = sl.card.colors || [];
+      if (sl.card.craft) col.appendChild(h('div', 'crafttag', '要製作'));
+      col.appendChild(h('div', 'pickcolor', sl.color < 0 ? (sl.card.craft ? '配方沒填主色（吃不到克制）' : '顏色 未設定') : (colors.length > 1 || sl.card.craft ? '做成 ' : '顏色 ') + colorName(sl.color)));
+    } else col.appendChild(h('div', '', '算攻 100、防 100'));
+    if (sl.mult > 1) col.appendChild(h('div', 'advtag', '克制 ×1.25'));
+    col.appendChild(h('div', 'st', '攻 ' + fmtNum(sl.atk) + '／防 ' + fmtNum(sl.def)));
+    if (sl.card) {
+      const card = sl.card, traits = card.traits || [], lo = h('div', 'loadout');
+      if (card.auto) {
+        lo.appendChild(h('div', 'lo-head', '特性格 ' + traits.length + ' 個' + (!card.assumed && card.slots > traits.length ? '（這張有 ' + card.slots + ' 格）' : '')));
+        lo.appendChild(h('div', 'lo-head', '範圍 左 ' + (card.rl || 0) + '・右 ' + (card.rr || 0)));
+      } else if (card.rl || card.rr) lo.appendChild(h('div', '', '範圍 左 ' + (card.rl || 0) + '・右 ' + (card.rr || 0)));
+      traits.forEach((t) => { const e = h('div', 'rtrait', '✦ ' + traitLabel(t)); e.title = traitDesc(t); lo.appendChild(e); });
+      if (card.assumed) lo.appendChild(h('div', 'lo-assume', '假設值：這張配方還沒填特性格／範圍，要確認做得到'));
+      if (lo.childNodes.length) col.appendChild(lo);
+      if (card.craft) { const vb = h('button', 'view', '看怎麼擺'); vb.title = '載入這張配方，並在「結果」分頁顯示擺放步驟' + (card.assumed ? '（擺法沒有考慮特性格和範圍，因為配方還沒填）' : ''); vb.onclick = () => viewCraft(card.craft); col.appendChild(vb); }
+    }
+    cols.appendChild(col);
+  });
+  box.appendChild(cols);
+  const total = h('div', 'deck-total');
+  total.innerHTML = '<span>對手扣血 <b class="dlost">' + view.lostPct.toFixed(1) + '%</b><span class="muted">（' + fmtNum(view.lost) + ' / ' + fmtNum(view.foeBaseDef) + '）</span></span>' +
+    '<span>我剩血 <b class="dhp' + (view.hp <= 0 ? ' dead' : '') + '">' + view.hpPct.toFixed(1) + '%</b><span class="muted">（' + fmtNum(view.hp) + ' / ' + fmtNum(view.baseDef) + '）</span></span>' +
+    '<span class="muted">編組總攻 ' + fmtNum(view.baseAtk) + '・總防 ' + fmtNum(view.baseDef) + '・克制 ' + view.advCount + ' 張・' + view.colorKinds + ' 種顏色　｜　對手總攻 ' + fmtNum(view.foeBaseAtk) + '・總防 ' + fmtNum(view.foeBaseDef) + '</span>';
+  box.appendChild(total);
+  // 逐階段
+  const tb = h('table', 'ptable');
+  tb.innerHTML = '<tr><th>階段</th><th>我 攻／防</th><th>對手 攻／防</th><th>打掉對手</th><th>我受傷</th><th>我回復</th><th>我剩血</th></tr>' +
+    view.phases.map((p, i) => '<tr' + (p.hp <= 0 ? ' class="dead"' : '') + '><td>' + (i + 1) + '</td><td>' + fmtNum(p.atk) + '／' + fmtNum(p.def) + '</td><td>' + fmtNum(p.foeAtk) + '／' + fmtNum(p.foeDef) + '</td><td>' + fmtNum(p.dealt) + '</td><td>' + fmtNum(p.taken) + '</td><td>' + (p.heal ? fmtNum(p.heal) : '') + '</td><td>' + fmtNum(p.hp) + '</td></tr>').join('');
+  box.appendChild(tb);
+  // 取捨線：扣血多 ↔ 剩血多
+  if (front.length > 1) {
+    const wrap = h('div', 'tradeoff'); wrap.appendChild(h('span', 'muted', '其他取捨（沒有哪個排法扣血和剩血都更好，共 ' + front.length + ' 組）：'));
+    const idx = []; const k = Math.min(8, front.length);
+    for (let j = 0; j < k; j++) { const v = Math.round(j * (front.length - 1) / Math.max(1, k - 1)); if (!idx.includes(v)) idx.push(v); }
+    const rb = h('button', 'colchip' + (deckView < 0 ? ' on' : ''), '推薦'); rb.onclick = () => { deckView = -1; renderDeckResult(); }; wrap.appendChild(rb);
+    idx.forEach((v) => { const f = front[v]; const b = h('button', 'colchip tf' + (deckView === v ? ' on' : ''), '扣 ' + f.lostPct.toFixed(0) + '%・剩 ' + f.hpPct.toFixed(0) + '%'); b.onclick = () => { deckView = v; renderDeckResult(); }; wrap.appendChild(b); });
+    box.appendChild(wrap);
+  }
+  if (res.auto) box.appendChild(h('p', 'hint', '列出的特性格數、特性和範圍是「最少需要這樣」（拿掉不影響結果的已經拿掉）。特性要靠放上帶有它的粒子才裝得到，哪些粒子帶什麼特性這裡還沒有資料。'));
+  box.appendChild(h('p', 'hint', (res.auto ? '卡片、位置、特性、範圍一起用近似搜尋（試了 ' + fmtNum(res.tried) + ' 種），不保證最佳。' : res.exact ? '所有排法都算過了（' + fmtNum(res.tried) + ' 種），推薦是最佳。' : '卡太多，用近似搜尋（試了 ' + fmtNum(res.tried) + ' 種），不保證最佳；取消勾選不考慮的卡可以算完全部。') +
+    '　假設：血量上限＝沒有特性時的總防；沒算共鳴 5 倍' + (res.auto ? '；不同卡可以裝一樣的特性' : '') + '。'));
+}
+function renderDeckPool() {
+  const box = $('#deckPool'); box.innerHTML = '';
+  const pool = state.deck.pool;
+  if (!pool.length) { box.appendChild(h('p', 'hint', '把你有的卡（或打算做的卡）填進來：名稱、能做成的顏色、攻擊、防禦、範圍、特性。')); return; }
+  pool.forEach((c) => {
+    const row = h('div', 'poolrow'); row.dataset.id = c.id;
+    const l1 = h('div', 'pl'), l2 = h('div', 'pl');
+    const on = h('input', 'pon'); on.type = 'checkbox'; on.checked = c.on !== false; on.title = '取消勾選＝這次推薦不考慮這張'; on.onchange = () => { c.on = on.checked; deckChanged(); };
+    const field = (cls, key, type, ph, label) => {
+      const inp = h('input', cls); inp.type = type; inp.value = c[key]; inp.placeholder = ph; if (type === 'number') inp.min = 0;
+      inp.onchange = () => { c[key] = type === 'number' ? (inp.value === '' ? '' : Math.max(0, +inp.value || 0)) : inp.value; deckChanged(); };
+      if (!label) return inp;
+      const lb = h('label'); lb.append(label, inp); return lb;
+    };
+    const chips = h('span', 'colchips');
+    const paint = () => {
+      chips.innerHTML = '';
+      CNAME.forEach((n, i) => {
+        const b = h('button', 'colchip' + (c.colors.includes(i) ? ' on' : '')); b.dataset.c = i;
+        b.innerHTML = '<span class="dot" style="background:' + COLORS[i] + '"></span>' + n + (c.colors.length > 1 && c.colors[0] === i ? '★' : '');
+        b.onclick = () => { c.colors = c.colors.includes(i) ? c.colors.filter((x) => x !== i) : c.colors.concat(i); paint(); deckChanged(); };
+        chips.appendChild(b);
+      });
+    };
+    paint();
+    const del = h('button', 'ghost danger pdel', '✕'); del.title = '從卡池移除'; del.onclick = () => { if (!confirm('從卡池移除「' + (c.name || '未命名') + '」？')) return; state.deck.pool = state.deck.pool.filter((x) => x.id !== c.id); renderDeckPool(); deckChanged(); };
+    l1.append(on, field('pname', 'name', 'text', '卡名'), chips, field('patk', 'atk', 'number', '攻', '攻'), field('pdef', 'def', 'number', '防', '防'), rangeInputs(c, deckChanged), del);
+    const slotNote = c.slots !== undefined && c.slots !== '' ? h('span', 'muted', '特性槽 ' + c.slots) : null;
+    l2.append(traitPicker(c.traits, 3, false, deckChanged));
+    if (slotNote) l2.appendChild(slotNote);
+    l2.append(h('span', 'spacer'), field('prc', 'recipe', 'text', c.name || '同卡名', '配方'));
+    row.append(l1, l2); box.appendChild(row);
+  });
+}
+// 紀錄裡的一筆 → 卡池的一張。舊紀錄沒存顏色：用同名配方的主色。特性要自己選（還不知道哪些粒子帶哪些特性）
+function cardFromLog(rec) {
+  const lib = rec.recipe ? state.recipes[rec.recipe] || builtinByName(rec.recipe) : null;
+  const colors = rec.colors && rec.colors.length ? rec.colors.slice() : lib && lib.color >= 0 ? [lib.color] : [];
+  return { id: newCardId(), name: rec.recipe || '未命名', recipe: rec.recipe || '', colors, atk: rec.atk, def: rec.def, rl: rec.rl || 0, rr: rec.rr || 0, slots: rec.slots === undefined ? '' : rec.slots, traits: [], on: true };
+}
+function addToPool(card) { state.deck.pool.push(card); save(); if (!$('#deckModal').hidden) { renderDeckPool(); deckChanged(); } }
+function openDeck() {
+  menu.hidden = true; $('#deckModal').hidden = false;
+  const d = state.deck;
+  $('#dkLevel').value = d.level; $('#dkColorPct').value = d.colorPct; $('#dkBrk').value = d.brk; $('#dkNear').value = d.near; $('#dkMinHp').value = d.minHp; $('#dkStack').value = d.stack; $('#dkPriority').value = d.priority === 'dmg' ? 'dmg' : 'hp'; $('#dkUnique').checked = d.unique !== false;
+  deckView = -1; renderDeckOpp(); renderDeckPool(); bindCraft(); renderCraftList(); computeDeck();
+}
+function closeDeck() { $('#deckModal').hidden = true; if (deckWorker) stopDeckCalc(); }
+$('#btnDeck').onclick = openDeck;
+$('#btnDeckClose').onclick = closeDeck;
+$('#deckModal').addEventListener('pointerdown', (e) => { if (e.target === $('#deckModal')) closeDeck(); });
+[['#dkLevel', 'level', 0], ['#dkColorPct', 'colorPct', 5], ['#dkBrk', 'brk', 0], ['#dkNear', 'near', 0], ['#dkMinHp', 'minHp', 0]].forEach(([id, key, empty]) => {
+  $(id).onchange = () => { const v = $(id).value; state.deck[key] = v === '' ? empty : Math.max(0, +v || 0); deckChanged(); };
+});
+$('#dkStack').onchange = () => { state.deck.stack = $('#dkStack').value; deckChanged(); };
+$('#dkPriority').onchange = () => { state.deck.priority = $('#dkPriority').value; deckChanged(); };
+$('#dkUnique').onchange = () => { state.deck.unique = $('#dkUnique').checked; deckChanged(); };
+$('#btnPoolAdd').onclick = () => { addToPool({ id: newCardId(), name: '', recipe: '', colors: [], atk: '', def: '', rl: 0, rr: 0, traits: [], on: true }); const rows = document.querySelectorAll('#deckPool .pname'); if (rows.length) rows[rows.length - 1].focus(); };
+$('#btnPoolFromLog').onclick = () => {
+  const top = new Map();
+  state.cards.forEach((c) => { if (!c.recipe) return; const old = top.get(c.recipe); if (!old || c.atk + c.def > old.atk + old.def) top.set(c.recipe, c); });
+  const have = new Set(state.deck.pool.map((c) => c.recipe || c.name));
+  let n = 0, noColor = 0;
+  for (const [name, rec] of top) { if (have.has(name)) continue; const card = cardFromLog(rec); if (!card.colors.length) noColor++; state.deck.pool.push(card); n++; }
+  renderDeckPool(); deckChanged();
+  toast(n ? '帶入 ' + n + ' 張' + (noColor ? '（其中 ' + noColor + ' 張不知道顏色，請在卡池勾）' : '') : '沒有可以新帶入的紀錄（紀錄要有配方名稱，且卡池裡還沒有那張配方）', n ? 'good' : 'bad', 5000);
+};
 
-/* ------------------------------------------------------------ 地圖庫：板子＋各區域數值＋任務條件，存起來、載入、匯出入 */
-const MAP_TASK_KEYS = ['rotation', 'overlap', 'outside', 'cap', 'table', 'minBaseDef', 'minBaseAtk', 'minSlots', 'minRangeL', 'minRangeR', 'maxPenalty', 'gw', 'goal', 'wAtk', 'wDef'];
+/* ------------------------------------------------------------ 自動製卡：每張配方解出幾種做法當候選卡，丟進編組推薦挑 */
+// 對手範本：使用者的 REFLECT・EVO 5 畫面（前四個特性是遊戲提示框原文，第五個依圖示推定；範圍條五張都是左 1 右 1）
+const OPP_TEMPLATE = { level: 5, opp: [
+  [1, 7300, 2700, '餘波攻擊 III'], [2, 6800, 3400, '外圍增強 III'], [0, 5400, 5300, '迴響攻擊 III'], [3, 2400, 9400, '外部增強 III'], [4, 1900, 10200, '突入攻擊 III'],
+].map(([color, atk, def, t]) => ({ color, atk, def, rl: 1, rr: 1, traits: [t] })) };
+const CRAFT_GOALS = { balanced: '平衡', atk: '偏攻', def: '偏防' };
+let crafting = false, craftCancel = false;
+const craftOpts = () => state.deck.craft;
+const recipeList = () => libEntries().slice().sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+// 特性清單裡同一個名字的各階（資料裡由低到高排）。「我有的特性」每個名字挑一階；沒設定過＝最高階。
+// 「範圍精神強化」在遊戲的清單裡是灰色的（推測目前沒有帶它的粒子），預設不用
+const TRAIT_BASES = (() => { const m = new Map(); TRAIT_DATA.traits.forEach((t) => { const b = DeckOpt.traitBase(t.name); if (!m.has(b)) m.set(b, []); m.get(b).push(t.name); }); return m; })();
+function haveOf(base) { const v = craftOpts().have[base], tiers = TRAIT_BASES.get(base); if (v === '' || tiers.includes(v)) return v; return base === '範圍精神強化' ? '' : tiers[tiers.length - 1]; }
+const haveTraits = () => [...TRAIT_BASES.keys()].map(haveOf).filter(Boolean);
+// 暫時把畫面狀態換成某張配方，同步算完就換回來（不存檔、不重畫）。useMission＝套用配方裡的任務條件
+function withRecipe(rec, useMission, fn) {
+  const keep = { board: state.board, zv: state.zv, settings: state.settings, cardColor: state.cardColor, cardAlts: state.cardAlts, cardLevel: state.cardLevel, zones: zonesNow };
+  try {
+    state.board = clone(rec.board); state.zv = clone(rec.zv || []);
+    const st = Object.assign({}, keep.settings);
+    const task = rec.task || {};
+    (useMission ? MAP_TASK_KEYS : ['rotation', 'overlap', 'outside', 'cap', 'table', 'gw']).forEach((k) => { if (task[k] !== undefined) st[k] = clone(task[k]); });
+    if (!useMission) Object.assign(st, { minBaseDef: 0, minBaseAtk: 0, minSlots: 0, minRangeL: 0, minRangeR: 0, maxPenalty: '' });
+    st.wantColor = useMission && task.wantColor >= 0 ? task.wantColor : -1;
+    if (rec.limit) st.limit = rec.limit;
+    state.settings = st;
+    state.cardColor = rec.color >= 0 ? rec.color : -1; state.cardAlts = altsOf(rec.alts, state.cardColor); state.cardLevel = hasLevel(rec) ? rec.level : '';
+    zonesNow = detectZones();
+    return fn();
+  } finally {
+    state.board = keep.board; state.zv = keep.zv; state.settings = keep.settings; state.cardColor = keep.cardColor; state.cardAlts = keep.cardAlts; state.cardLevel = keep.cardLevel; zonesNow = keep.zones;
+  }
+}
+// 這張配方有哪些資料、能不能製卡。real＝有任何一區填了特性格或範圍（沒有的話只能用假設值）
+function craftInfo(rec) {
+  return withRecipe(rec, false, () => {
+    const zs = effZones(), usable = usableColors();
+    const ok = zs.filter((z) => usable.has(z.color));
+    const sum = (k) => ok.reduce((a, z) => a + (z[k] | 0), 0);
+    const main = state.cardColor;
+    const slot = Math.min(3, sum('slot')), rl = Math.min(4, sum('rl')), rr = Math.min(4, sum('rr'));
+    return {
+      zones: zs.length, filled: zs.filter((z) => z.atk > 0 || z.def > 0).length, craftable: ok.some((z) => z.atk > 0 || z.def > 0), main,
+      turns: [...new Set(ok.filter((z) => z.turn && z.color !== main).map((z) => z.color))], slot, rl, rr, real: !!(slot || rl || rr),
+    };
+  });
+}
+const plannedOf = (name) => craftOpts().planned[name] || [];
+// 只做等級到門檻的配方（0＝不限）。沒填等級的看不出有沒有到，一樣不做
+const minLevelOf = () => { const v = craftOpts().minLevel; return v === '' || v == null ? 0 : Math.max(0, Math.floor(+v) || 0); };
+const levelOk = (r) => !minLevelOf() || (hasLevel(r) && +r.level >= minLevelOf());
+// 沒填資料的配方用的假設值
+const assumeOf = () => { const a = craftOpts().assume; return { slots: Math.max(0, Math.min(3, a.slots | 0)), rl: Math.max(0, Math.min(4, a.rl | 0)), rr: Math.max(0, Math.min(4, a.rr | 0)) }; };
+// 這張配方最多能指定幾個特性
+const capacityOf = (info) => (info.real ? info.slot : craftOpts().auto !== false ? assumeOf().slots : 0);
+/* 要解哪些做法：每個能做的顏色 × 平衡／偏攻／偏防 × 「至少拿幾個特性格、左右範圍各多少」。
+ * 門檻從寬到嚴一個個解；寬門檻解出來的擺法已經順便達到的嚴門檻就跳過（它一樣是那個門檻下的最佳），
+ * 解不出來的門檻，比它更嚴的也跳過。沒填資料的配方只有 (0,0,0)。 */
+function craftPlan(rec, name) {
+  const info = craftInfo(rec);
+  if (!info.craftable) return null;
+  const points = [];
+  if (info.real) {
+    const lo = Math.min(info.slot, plannedOf(name).length);
+    for (let s = lo; s <= info.slot; s++) for (let l = 0; l <= info.rl; l++) for (let r = 0; r <= info.rr; r++) points.push([s, l, r]);
+    points.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]) || b[0] - a[0]);
+  } else points.push([0, 0, 0]);
+  return { info, colors: [info.main].concat(info.turns), points };
+}
+const le3 = (a, b) => a[0] <= b[0] && a[1] <= b[1] && a[2] <= b[2];
+function craftProblem(rec, v) {
+  return withRecipe(rec, craftOpts().useMission, () => {
+    const st = state.settings;
+    if (v.want >= 0) st.wantColor = v.want;
+    st.minSlots = Math.max(+st.minSlots || 0, v.slots); st.minRangeL = Math.max(+st.minRangeL || 0, v.rl); st.minRangeR = Math.max(+st.minRangeR || 0, v.rr);
+    return buildProblem(v.goal);
+  });
+}
+// 配方內容、粒子庫存或相關設定改了，舊的製卡結果就作廢
+function craftSig(rec, name, info) {
+  const st = state.settings;
+  const t = JSON.stringify([2, rec.board, rec.zv, rec.limit, rec.color, rec.alts, rec.task && [rec.task.rotation, rec.task.overlap, rec.task.outside, rec.task.cap, rec.task.table, rec.task.gw], craftOpts().useMission ? rec.task : 0, state.stacks, st.fixEff !== false, st.useColors, (info || craftInfo(rec)).real ? plannedOf(name).length : 0]);
+  let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0;
+  return (x >>> 0).toString(36);
+}
+function craftedOf(name, rec, info) { const c = craftOpts().done[name]; return c && c.sig === craftSig(rec, name, info) ? c : null; }
+// 同一配方同一顏色：攻、防、特性格、左右範圍都不比別張好的候選丟掉
+function pruneCands(list) {
+  const dom = (a, b) => a.color === b.color && a.atk >= b.atk && a.def >= b.def && Math.min(3, a.slots) >= Math.min(3, b.slots) && a.rl >= b.rl && a.rr >= b.rr;
+  return list.filter((c, i) => !list.some((o, j) => j !== i && dom(o, c) && (!dom(c, o) || j < i)));
+}
+// 製卡倍率：固定效能 100 解出來的攻防 × 這個倍率（＝平均粒子效能 ÷ 100）。用實際效能解時不放大
+const craftMult = () => (state.settings.fixEff !== false ? Math.max(0.01, +craftOpts().mult || 9) : 1);
+// 製卡結果 → 編組用的卡
+function craftedCards() {
+  const out = [], scale = craftMult(), auto = craftOpts().auto !== false, as = assumeOf();
+  for (const e of recipeList()) {
+    if (craftOpts().skip[e.name] || !levelOk(e.r)) continue;
+    const info = craftInfo(e.r), done = craftedOf(e.name, e.r, info); if (!done) continue;
+    const planned = plannedOf(e.name).slice(0, capacityOf(info));
+    pruneCands(done.cands).forEach((c) => {
+      const k = done.cands.indexOf(c);
+      const card = {
+        id: 'a:' + e.name + ':' + k, name: e.name, recipe: e.name, colors: c.color >= 0 ? [c.color] : [], atk: Math.round(c.atk * scale), def: Math.round(c.def * scale),
+        rl: c.rl, rr: c.rr, traits: planned.slice(), slots: Math.min(3, c.slots), on: true, craft: { name: e.name, k },
+      };
+      if (auto) {
+        card.auto = true;
+        if (!info.real) { card.assumed = true; card.slots = Math.max(as.slots, planned.length); card.rl = 0; card.rr = 0; card.flex = { rl: as.rl, rr: as.rr }; }
+      }
+      out.push(card);
+    });
+  }
+  return out;
+}
+async function runCraft() {
+  if (crafting) return;
+  if (running) { toast('請先停止目前的求解', 'bad'); return; }
+  if (!state.stacks.length) { toast('還沒有粒子庫存，請到「粒子」分頁加入', 'bad'); return; }
+  const jobs = [];
+  for (const e of recipeList()) {
+    if (craftOpts().skip[e.name] || !levelOk(e.r)) continue;
+    const plan = craftPlan(e.r, e.name); if (!plan || craftedOf(e.name, e.r, plan.info)) continue;
+    jobs.push({ e, plan, sig: craftSig(e.r, e.name, plan.info) });
+  }
+  if (!jobs.length) {
+    if (!recipeList().some((e) => levelOk(e.r))) toast('沒有等級 ≥ ' + minLevelOf() + ' 的配方。請在下面清單填各配方的等級，或把「只做等級 ≥」調低', 'bad', 7000);
+    else toast('勾選的配方都做過了（或缺區域數值）。要重做請先按「清除製卡結果」', 'good', 5000);
+    return;
+  }
+  crafting = true; craftCancel = false; running = true; cancelled = false; stopDeckCalc(); setCraftUI();
+  let solves = 0; const t0 = Date.now(), per = Math.max(1, +craftOpts().time || 5) * 1000;
+  try {
+    for (let j = 0; j < jobs.length; j++) {
+      const job = jobs[j], plan = job.plan, cands = [];
+      for (const color of plan.colors) {
+        for (const goal of Object.keys(CRAFT_GOALS)) {
+          const solved = [], dead = []; // 解過的門檻（順便達到什麼）、解不出來的門檻
+          for (const q of plan.points) {
+            if (craftCancel) break;
+            if (solved.some((x) => le3(x.q, q) && le3(q, x.got)) || dead.some((d) => le3(d, q))) continue;
+            const v = { color, goal, want: color !== plan.info.main ? color : -1, slots: q[0], rl: q[1], rr: q[2] };
+            $('#craftProgress').textContent = '製卡中：第 ' + (j + 1) + ' / ' + jobs.length + ' 張「' + job.e.name + '」（' + (color >= 0 ? CNAME[color] + '・' : '') + CRAFT_GOALS[goal] +
+              (plan.info.real ? '・特性格 ' + q[0] + ' 左 ' + q[1] + ' 右 ' + q[2] : '') + '）　已解 ' + solves + ' 次・' + Math.round((Date.now() - t0) / 1000) + ' 秒';
+            const prob = craftProblem(job.e.r, v);
+            if (!prob.zones.length || !prob.stacks.some((s) => s.effs.length)) { dead.push(q); continue; }
+            const run = { prob, S: null, r: null };
+            let res;
+            try { res = await solveBest(prob, per, { progress: () => {}, improve: () => {} }, run, () => craftCancel, (c) => { curCancel = c; }); } catch (err) { console.error(err); dead.push(q); continue; }
+            curCancel = null; solves++;
+            const r = res.r;
+            if (!r || !r.pieces || !r.pieces.length) { dead.push(q); continue; }
+            const sc = scoreOf(run, r.pieces), tt = traitTotals(prob, sc.completeZones);
+            const got = [Math.min(3, tt.slot), Math.min(4, tt.rl), Math.min(4, tt.rr)];
+            solved.push({ q, got });
+            if (sc.finalAtk <= 0 || sc.finalDef <= 0) continue; // 遊戲要求攻防都大於 0 才能製作
+            const atk = Math.round(sc.finalAtk), def = Math.round(sc.finalDef);
+            if (cands.some((c) => c.color === color && c.atk === atk && c.def === def && c.slots === got[0] && c.rl === got[1] && c.rr === got[2])) continue;
+            cands.push({
+              color, goal, v, atk, def, slots: got[0], rl: got[1], rr: got[2], status: res.status,
+              pieces: r.pieces.map((p) => ({ color: p.color, size: p.size, eff: p.eff, stack: p.stack, names: p.names, qr: p.qr.map((c) => [c[0], c[1]]) })),
+            });
+          }
+        }
+      }
+      if (craftCancel) break;
+      craftOpts().done[job.e.name] = { sig: job.sig, cands, t: Date.now() };
+      save(); renderCraftList();
+    }
+  } finally {
+    crafting = false; running = false; curCancel = null; setCraftUI();
+    $('#craftProgress').textContent = (craftCancel ? '已停止（做完的有保留）。' : '製卡完成：解了 ' + solves + ' 次，花了 ' + Math.round((Date.now() - t0) / 1000) + ' 秒。');
+    renderCraftList(); deckChanged();
+  }
+}
+function setCraftUI() { $('#btnCraftRun').disabled = crafting; $('#btnCraftStop').disabled = !crafting; $('#btnRun').disabled = crafting; $('#btnCompare').disabled = crafting; }
+// 把某張做好的卡的擺法叫到主畫面看
+function viewCraft(ref) {
+  const done = craftOpts().done[ref.name], c = done && done.cands[ref.k];
+  const entry = recipeList().find((e) => e.name === ref.name);
+  if (!c || !entry) { toast('找不到這張的製卡結果，請重新製卡', 'bad'); return; }
+  const prob = craftProblem(entry.r, c.v);
+  if (!applyMap(entry.r, ref.name)) return;
+  const S = Solver.prepare(prob);
+  const pieces = c.pieces.map((p) => Object.assign({}, p, { cells: p.qr.map((x) => S.idx.get(x[0] + ',' + x[1])) }));
+  const run = { id: ++runSeq, goal: c.v.goal, label: '自動製卡（' + (c.color >= 0 ? CNAME[c.color] + '・' : '') + CRAFT_GOALS[c.goal] + '）', prob, sig: boardSig(), status: c.status, r: null, S, ms: 0 };
+  const score = scoreOf(run, pieces); run.r = { pieces, score, value: score.value };
+  run.craftKey = ref.name + '|' + done.sig + '|' + ref.k;
+  const old = runs.findIndex((x) => x.craftKey === run.craftKey); if (old >= 0) runs.splice(old, 1); // 同一張重複看，不要一直新增
+  runs.unshift(run); curRun = 0; closeDeck(); showTab('result'); renderRuns(); scheduleDraw();
+}
+function renderCraftList() {
+  const box = $('#craftList'); if (!box) return;
+  box.innerHTML = '';
+  const rows = recipeList().map((e) => { const info = craftInfo(e.r); return { e, info, done: craftedOf(e.name, e.r, info) }; });
+  rows.forEach(({ e, info, done }) => {
+    const name = e.name, skip = !!craftOpts().skip[name];
+    const row = h('div', 'craftrow'); row.dataset.name = name;
+    const on = h('input', 'craft-on'); on.type = 'checkbox';
+    on.onchange = () => { if (on.checked) delete craftOpts().skip[name]; else craftOpts().skip[name] = true; deckChanged(); };
+    const nm = h('b', 'craft-name', name); nm.title = name;
+    const col = h('select', 'craft-color'); col.innerHTML = colorOptions('主色？', info.main); col.title = '配方主色。沒填的話做出來的卡算「無色」，吃不到克制和色彩加成';
+    col.onchange = () => { editRecipe(name, { color: +col.value }); renderCraftList(); deckChanged(); };
+    const lv = h('input', 'craft-level'); lv.type = 'number'; lv.min = 0; lv.max = 999; lv.placeholder = '等級'; lv.title = '配方等級（直接填，會存進配方）'; lv.value = hasLevel(e.r) ? e.r.level : '';
+    const st = h('span', 'craft-info muted', info.craftable
+      ? '數值 ' + info.filled + '/' + info.zones + ' 區' + (info.turns.length ? '・可轉 ' + info.turns.map((c) => CNAME[c]).join('') : '') +
+        (info.real ? '・特性格最多 ' + info.slot + '・範圍最多 左 ' + info.rl + ' 右 ' + info.rr : '・沒填特性格／範圍')
+      : '缺區域攻防（沒有能用同色粒子填滿又有數值的區域）');
+    const res = h('span', 'craft-res');
+    // 等級改了只重畫這一列的狀態（整份重畫的話，Tab 到下一格的焦點會跑掉）
+    const paintState = (r) => {
+      const lvOk = levelOk(r), can = info.craftable && lvOk;
+      row.classList.toggle('off', !can); on.checked = can && !skip; on.disabled = !can;
+      if (!lvOk) res.textContent = hasLevel(r) ? '等級低於 ' + minLevelOf() + '，不做' : '沒填等級，不做';
+      else if (done) {
+        const best = done.cands.length ? done.cands.reduce((a, c) => (c.atk + c.def > a.atk + a.def ? c : a)) : null;
+        res.textContent = best ? '已製 ' + pruneCands(done.cands).length + ' 種・最高 攻 ' + fmtNum(best.atk * craftMult()) + '／防 ' + fmtNum(best.def * craftMult()) : '做不出來（粒子或粒子上限放不下）';
+      } else res.textContent = info.craftable ? '尚未製卡' : '';
+    };
+    paintState(e.r);
+    lv.onchange = () => {
+      const nr = editRecipe(name, { level: lv.value === '' ? '' : Math.max(0, Math.min(999, Math.floor(+lv.value) || 0)) });
+      if (!nr) return;
+      lv.value = hasLevel(nr) ? nr.level : ''; e.r = nr; paintState(nr); renderCraftSummary(rows); deckChanged();
+    };
+    const fix = h('button', 'ghost craft-fix', '補資料'); fix.title = '開配方庫找這張（載入後到「區域」分頁填數值、轉色、特性格、範圍，改完會自動存回這張）';
+    fix.onclick = () => { closeDeck(); Object.assign(libFilter(), libDefault(), { q: name, sort: libFilter().sort }); openLibrary(); };
+    const tp = h('span', 'craft-traits');
+    const cap = info.craftable ? capacityOf(info) : 0;
+    if (cap > 0) {
+      const list = plannedOf(name).slice(0, cap);
+      const picker = traitPicker(list, cap, false, () => { if (list.length) craftOpts().planned[name] = list.slice(); else delete craftOpts().planned[name]; renderCraftList(); deckChanged(); });
+      if (list.length) tp.append(h('span', 'muted', '一定要帶：'), picker);
+      else { const more = h('button', 'ghost pin', '指定一定要帶的特性'); more.onclick = () => { more.replaceWith(h('span', 'muted', '一定要帶：'), picker); }; tp.append(more); }
+    }
+    row.append(on, nm, col, lv, st, res, fix, tp); box.appendChild(row);
+  });
+  renderCraftSummary(rows);
+}
+function renderCraftSummary(rows) {
+  const inLv = rows.filter(({ e }) => levelOk(e.r)), ok = inLv.filter(({ info }) => info.craftable), n = (f) => ok.filter(f).length;
+  const noLv = minLevelOf() ? rows.filter(({ e }) => !hasLevel(e.r)).length : 0;
+  const nDone = n((x) => x.done), nNoColor = n((x) => x.info.main < 0), nAssume = n((x) => !x.info.real);
+  $('#craftSummary').textContent = rows.length + ' 張配方：' + (minLevelOf() ? '等級 ≥ ' + minLevelOf() + ' 的 ' + inLv.length + ' 張，' : '') + '能製卡 ' + ok.length + ' 張（已製 ' + nDone + '）' +
+    (noLv ? '・' + noLv + ' 張沒填等級（不做）' : '') + (nNoColor ? '・' + nNoColor + ' 張沒填主色' : '') + (nAssume ? '・' + nAssume + ' 張沒填特性格／範圍' : '');
+}
+function renderHaveTraits() {
+  const box = $('#haveList'); box.innerHTML = '';
+  TRAIT_BASES.forEach((tiers, base) => {
+    const lb = h('label', 'have'); lb.dataset.base = base;
+    const sel = h('select'); sel.appendChild(Object.assign(h('option', '', '沒有'), { value: '' }));
+    tiers.forEach((n) => { const o = h('option', '', n === base ? '有' : n.slice(base.length + 1)); o.value = n; sel.appendChild(o); });
+    sel.value = haveOf(base); lb.title = traitDesc(tiers[tiers.length - 1]);
+    sel.onchange = () => { craftOpts().have[base] = sel.value; renderHaveSummary(); deckChanged(); };
+    lb.append(h('span', '', base), sel); box.appendChild(lb);
+  });
+  renderHaveSummary();
+}
+function renderHaveSummary() { $('#haveSummary').textContent = '我有的特性（' + haveTraits().length + ' / ' + TRAIT_BASES.size + ' 種）── 自動配特性只會從這裡挑'; }
+function bindCraft() {
+  const c = craftOpts(), a = assumeOf();
+  $('#ckMinLv').value = minLevelOf(); $('#ckTime').value = c.time; $('#ckMult').value = c.mult; $('#ckMission').checked = !!c.useMission; $('#ckUse').checked = c.use !== false; $('#ckPool').checked = c.pool !== false;
+  $('#ckMult').disabled = state.settings.fixEff === false;
+  $('#ckAuto').checked = c.auto !== false; $('#ckDup').checked = !!c.dup; $('#ckSlots').value = a.slots; $('#ckRl').value = a.rl; $('#ckRr').value = a.rr;
+  renderHaveTraits();
+}
+$('#ckMinLv').onchange = () => { craftOpts().minLevel = Math.max(0, Math.min(999, Math.floor(+$('#ckMinLv').value) || 0)); $('#ckMinLv').value = minLevelOf(); renderCraftList(); deckChanged(); };
+$('#ckTime').onchange = () => { craftOpts().time = Math.max(1, +$('#ckTime').value || 5); save(); };
+$('#ckMult').onchange = () => { craftOpts().mult = +$('#ckMult').value > 0 ? +$('#ckMult').value : 9; $('#ckMult').value = craftOpts().mult; renderCraftList(); deckChanged(); };
+[['#ckSlots', 'slots', 3], ['#ckRl', 'rl', 4], ['#ckRr', 'rr', 4]].forEach(([id, key, max]) => { $(id).onchange = () => { craftOpts().assume[key] = Math.max(0, Math.min(max, Math.floor(+$(id).value) || 0)); $(id).value = craftOpts().assume[key]; renderCraftList(); deckChanged(); }; });
+$('#ckMission').onchange = () => { craftOpts().useMission = $('#ckMission').checked; renderCraftList(); deckChanged(); };
+$('#ckAuto').onchange = () => { craftOpts().auto = $('#ckAuto').checked; renderCraftList(); deckChanged(); };
+$('#ckDup').onchange = () => { craftOpts().dup = $('#ckDup').checked; deckChanged(); };
+$('#ckUse').onchange = () => { craftOpts().use = $('#ckUse').checked; deckChanged(); };
+$('#ckPool').onchange = () => { craftOpts().pool = $('#ckPool').checked; deckChanged(); };
+$('#btnCraftRun').onclick = runCraft;
+$('#btnCraftStop').onclick = () => { craftCancel = true; cancelled = true; if (curCancel) curCancel(); };
+$('#btnCraftClear').onclick = () => { if (crafting) return; if (!confirm('清除所有自動製卡的結果？（配方資料不受影響）')) return; craftOpts().done = {}; renderCraftList(); deckChanged(); };
+$('#btnCraftAll').onclick = () => { craftOpts().skip = {}; renderCraftList(); deckChanged(); };
+$('#btnCraftNone').onclick = () => { recipeList().forEach((e) => { craftOpts().skip[e.name] = true; }); renderCraftList(); deckChanged(); };
+$('#btnOppTemplate').onclick = () => {
+  if (state.deck.opp.some((o) => o.atk !== '' || o.def !== '') && !confirm('用範本取代目前填的對手？')) return;
+  state.deck.opp = clone(OPP_TEMPLATE.opp); state.deck.level = OPP_TEMPLATE.level; $('#dkLevel').value = OPP_TEMPLATE.level; renderDeckOpp(); deckChanged();
+};
+
+/* ------------------------------------------------------------ 配方庫：板子＋各區域數值＋任務條件，存起來、載入、匯出入 */
+const MAP_TASK_KEYS = ['rotation', 'overlap', 'outside', 'cap', 'table', 'minBaseDef', 'minBaseAtk', 'minSlots', 'minRangeL', 'minRangeR', 'wantColor', 'maxPenalty', 'gw', 'goal', 'wAtk', 'wDef'];
 const clone = (o) => JSON.parse(JSON.stringify(o));
 // 目前的板子、各區域數值（zv：攻防、必觸發、免除、備註）、粒子上限與任務條件
 function snapshotMap() {
   const task = {}; MAP_TASK_KEYS.forEach((k) => { task[k] = clone(state.settings[k]); });
-  return { board: clone(state.board), zv: clone(state.zv), limit: state.settings.limit, task, t: Date.now() };
+  return { board: clone(state.board), zv: clone(state.zv), limit: state.settings.limit, color: state.cardColor, alts: altsOf(state.cardAlts, state.cardColor), level: state.cardLevel, task, t: Date.now() };
 }
-function applyMap(rec, name) {
-  if (Object.keys(state.board).length && !confirm('載入會取代目前的板子、各區域數值與任務條件，確定嗎？（板子可以用「編輯板子」裡的復原回來；想保留目前的就先到「地圖」分頁儲存）')) return false;
-  pushHist();
-  state.board = clone(rec.board); state.zv = clone(rec.zv || []);
+// 配方裡板子以外的資料放回畫面（沒存到的任務條件維持原樣）
+function putRecipeData(rec) {
   if (rec.limit) state.settings.limit = rec.limit;
+  state.cardColor = rec.color >= 0 ? rec.color : -1; state.cardAlts = altsOf(rec.alts, state.cardColor); state.cardLevel = hasLevel(rec) ? rec.level : '';
+  state.settings.wantColor = -1; // 舊配方沒存顏色條件：不要沿用上一張的
   if (rec.task) MAP_TASK_KEYS.forEach((k) => { if (rec.task[k] !== undefined) state.settings[k] = clone(rec.task[k]); });
-  state.curRecipe = name || ''; state.curRecipeSig = boardSig();
-  selZone = -1; save(); bindSettings(); drawBoard(); refreshZones(); fitView(); renderMaps();
-  syncRecipeSel(rec, name);
+}
+function applyMap(rec, name, sure) {
+  syncRecipe();
+  const keepNote = linkBase ? '目前這張「' + linkBase.name + '」的修改已經自動存好。' : '目前的板子沒有對應配方，要保留就先開「📚 配方庫」命名儲存（也可以按「復原」回來）。';
+  if (!sure && Object.keys(state.board).length && !confirm('載入會取代目前的板子、各區域數值與任務條件，確定嗎？\n' + keepNote)) return false;
+  pushHist();
+  linkBase = null; state.bakLive = '';
+  state.board = clone(rec.board); state.zv = clone(rec.zv || []);
+  putRecipeData(rec);
+  state.curRecipe = name || ''; state.curRecipeSig = name ? boardSig() : '';
+  selZone = -1; save(); bindSettings(); drawBoard(); refreshZones(); relink(); fitView(); renderLibrary();
   return true;
 }
-// 上方的配方下拉選單要跟著目前載入的地圖走（不然板子換了，選單還停在舊的）
-function syncRecipeSel(rec, name) {
-  const sel = $('#recipeSel'); if (!sel) return;
-  let v = '';
-  if (name && state.recipes[name]) v = 'my:' + name;
-  else { const i = (BUILTIN.recipes || []).findIndex((r) => r === rec || r.name === name); if (i >= 0) v = 'preset:' + i; }
-  renderRecipes();
-  sel.value = v && [...sel.options].some((o) => o.value === v) ? v : '';
+/* ---- 自動存回目前的配方 ----
+ * 畫面連著某張配方時（載入或儲存過），之後改到的欄位會跟著寫回那張；內建配方第一次被改到會先複製成「你的版本」。
+ * 以「接上的當下」為基準一欄一欄比，沒改過的不寫。新板子（截圖匯入、清空、整個擦掉）不接任何配方，要命名儲存之後才開始自動存。 */
+let linkBase = null; // { name, f: 接上（或上次寫回）時各欄位的內容 }
+function recipeFields() {
+  const s = snapshotMap(), f = {};
+  ['board', 'zv', 'limit', 'color', 'alts', 'level'].forEach((k) => { f[k] = JSON.stringify(s[k]); });
+  MAP_TASK_KEYS.forEach((k) => { f['task.' + k] = JSON.stringify(s.task[k]); });
+  return f;
 }
-// 換成一張新板子（截圖匯入、清空）時，上一張地圖的任務條件不能留著，否則新板子會莫名其妙無解
+function unlinkRecipe() { state.curRecipe = ''; state.curRecipeSig = ''; state.bakLive = ''; linkBase = null; renderCurRecipe(); }
+// 以現在畫面上的內容當基準（不寫任何東西）。對不上任何配方就不接
+function relink() {
+  const n = state.curRecipe;
+  if (n && state.curRecipeSig === boardSig() && (state.recipes[n] || builtinByName(n))) { linkBase = { name: n, f: recipeFields() }; renderCurRecipe(); } else unlinkRecipe();
+}
+function syncRecipe() {
+  const name = state.curRecipe;
+  if (!linkBase || linkBase.name !== name) return;
+  if (!Object.keys(state.board).length) { unlinkRecipe(); return; } // 整個擦掉＝要做新板子
+  const f = recipeFields(), changed = Object.keys(f).filter((k) => f[k] !== linkBase.f[k]);
+  if (!changed.length) return;
+  const old = state.recipes[name], src = old || builtinByName(name);
+  if (!src) { unlinkRecipe(); return; }
+  if (state.bakLive !== name) { state.recipeBak[name] = old ? clone(old) : null; state.bakLive = name; } // null＝原本是沒改過的內建版
+  const rec = clone(src), now = snapshotMap(); delete rec.name;
+  changed.forEach((k) => {
+    if (k.startsWith('task.')) { const t = k.slice(5); (rec.task || (rec.task = {}))[t] = now.task[t]; } else rec[k] = now[k];
+  });
+  rec.t = now.t; state.recipes[name] = rec;
+  linkBase.f = f; state.curRecipeSig = boardSig(); renderCurRecipe();
+}
+// 回到這次載入後、第一次被自動改寫之前的版本
+function revertRecipe(name) {
+  syncRecipe();
+  if (!(name in state.recipeBak)) return;
+  if (!confirm('把「' + name + '」回復成這次修改之前的內容？（這次自動存的修改會丟掉）')) return;
+  const old = state.recipeBak[name], cur = state.curRecipe === name;
+  delete state.recipeBak[name];
+  if (cur) unlinkRecipe(); // 先斷開，免得畫面上改過的內容又被寫回去
+  if (old) state.recipes[name] = old; else delete state.recipes[name];
+  if (cur) applyMap(state.recipes[name] || builtinByName(name), name, true);
+  save(); renderLibrary(); toast('已回復「' + name + '」', 'good');
+}
+// 上方顯示目前接著哪一張配方
+function renderCurRecipe() {
+  const el = $('#curRecipe'); if (!el) return;
+  const cur = state.curRecipe;
+  const r = cur ? state.recipes[cur] || builtinByName(cur) : null, name = r ? cur : ''; // 目前那張被刪掉了就不算
+  el.innerHTML = name ? '<b>' + esc2((cardTag(r) ? cardTag(r) + ' ' : '') + name) + '</b>・自動儲存' : '（新板子，尚未儲存成配方）';
+  el.title = name ? name + '：改板子、數值、任務條件都會自動存回這張配方' : '到「📚 配方庫」命名儲存之後，才會開始自動存';
+}
+// 換成一張新板子（截圖匯入、清空）時，上一張配方的任務條件不能留著，否則新板子會莫名其妙無解
 function resetTaskConditions() {
   const st = state.settings, cleared = [];
   if (+st.minBaseDef > 0) { cleared.push('基礎防禦 ≥ ' + st.minBaseDef); st.minBaseDef = 0; }
@@ -1807,76 +2656,188 @@ function resetTaskConditions() {
   if (+st.minSlots > 0) { cleared.push('特性槽 ≥ ' + st.minSlots); st.minSlots = 0; }
   if (+st.minRangeL > 0) { cleared.push('範圍左 ≥ ' + st.minRangeL); st.minRangeL = 0; }
   if (+st.minRangeR > 0) { cleared.push('範圍右 ≥ ' + st.minRangeR); st.minRangeR = 0; }
+  if (st.wantColor !== '' && +st.wantColor >= 0) { cleared.push('卡牌顏色＝' + CNAME[st.wantColor]); st.wantColor = -1; }
+  state.cardColor = -1; state.cardAlts = []; state.cardLevel = '';
   if (st.maxPenalty !== '' && st.maxPenalty != null) { cleared.push('總懲罰 ≤ ' + st.maxPenalty); st.maxPenalty = ''; }
   const gw = st.gw || {};
   if (['all', 'disc', 'over', 'overlap', 'out'].some((k) => +gw[k] > 0)) { cleared.push('固定免除'); st.gw = { all: 0, disc: 0, over: 0, overlap: 0, out: 0 }; }
-  state.curRecipe = ''; state.curRecipeSig = '';
+  unlinkRecipe();
   return cleared;
 }
 function saveMap(name, silent) {
+  syncRecipe();
   const old = state.recipes[name];
   const rec = snapshotMap(); if (old && old.note) rec.note = old.note;
   state.recipes[name] = rec;
-  state.curRecipe = name; state.curRecipeSig = boardSig();
-  save(); renderRecipes(); renderMaps(); syncRecipeSel(rec, name);
-  if (!silent) toast('已儲存地圖「' + name + '」（板子、各區域數值、任務條件都存了）', 'good');
+  delete state.recipeBak[name]; state.curRecipe = name; state.curRecipeSig = boardSig(); state.bakLive = ''; relink();
+  save(); renderLibrary();
+  if (!silent) toast('已儲存配方「' + name + '」（板子、各區域數值、任務條件都存了）', 'good');
 }
 const fmtDay = (t) => (t ? fmtTime(t) : '');
-function mapInfo(r) {
-  const cells = Object.keys(r.board || {}).length, zs = (r.zv || []).length, filled = (r.zv || []).filter((z) => z.atk > 0 || z.def > 0).length;
-  return cells + ' 格・' + zs + ' 區域・已填數值 ' + filled + '/' + zs + (r.limit ? '・粒子上限 ' + r.limit : '');
-}
 function zonesCsv() {
   const q = (v) => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = ['區域', '顏色', '格數', '攻擊', '防禦', '一定要觸發', '免除種類', '免除點數', '備註', '合併到'];
-  const rows = zonesNow.map((z, i) => [z.name, CNAME[z.color], z.size, z.atk || 0, z.def || 0, z.must ? '是' : '', z.waive ? WTYPE_NAME[z.wtype || 'all'] : '', z.waive || '', z.note || '', z.lead !== i ? zonesNow[z.lead].name : '']);
+  const head = ['區域', '顏色', '格數', '攻擊', '防禦', '一定要觸發', '免除種類', '免除點數', '備註', '合併到', '轉色'];
+  const rows = zonesNow.map((z, i) => [z.name, CNAME[z.color], z.size, z.atk || 0, z.def || 0, z.must ? '是' : '', z.waive ? WTYPE_NAME[z.wtype || 'all'] : '', z.waive || '', z.note || '', z.lead !== i ? zonesNow[z.lead].name : '', z.turn ? '是' : '']);
   return '\ufeff' + [head].concat(rows).map((r) => r.map(q).join(',')).join('\r\n');
 }
-function renderMaps() {
-  const box = $('#mapList'); if (!box) return;
-  box.innerHTML = '';
-  const mine = Object.keys(state.recipes);
-  $('#bdMaps').textContent = mine.length ? mine.length : '';
-  const row = (name, r, preset) => {
-    const el = h('div', 'maprow' + (state.curRecipe === name && state.curRecipeSig === boardSig() ? ' cur' : ''));
-    const top = h('div', 'mtop');
-    const nm = h('b', '', (preset ? '📦 ' : '🗺 ') + name); top.appendChild(nm);
-    const bs = h('div', 'mbtns');
-    const mkb = (txt, fn, cls, title) => { const b = h('button', cls || 'ghost', txt); if (title) b.title = title; b.onclick = fn; bs.appendChild(b); return b; };
-    if (!preset) {
-      mkb('覆蓋', () => { if (confirm('用目前的板子與數值覆蓋「' + name + '」？')) saveMap(name); }, '', '把目前的狀態存回這個名稱');
-      mkb('匯出', () => download('infalsus-map-' + name + '.json', JSON.stringify({ recipes: { [name]: r } }, null, 1)), '', '只匯出這一張地圖');
-      mkb('刪除', () => { if (confirm('刪除地圖「' + name + '」？（無法復原；建議先匯出）')) { delete state.recipes[name]; save(); renderRecipes(); renderMaps(); } }, 'ghost danger');
-    }
-    top.appendChild(bs);
-    const info = h('div', 'minfo', mapInfo(r) + (r.t ? '・存於 ' + fmtDay(r.t) : ''));
-    el.append(top, info);
-    if (!preset) {
-      const note = h('input', 'cnote'); note.type = 'text'; note.value = r.note || ''; note.placeholder = '備註（例如：任務要求基礎防禦 ≥ 3100）';
-      note.onchange = () => { r.note = note.value; save(); };
-      el.appendChild(note);
-    }
-    box.appendChild(el);
-  };
-  if (!mine.length) box.appendChild(h('p', 'hint', '還沒有存任何自己的地圖。填好板子與各區域數值後，在上面輸入名稱按「儲存目前」。'));
-  mine.slice().sort((a, b) => (state.recipes[b].t || 0) - (state.recipes[a].t || 0)).forEach((n) => row(n, state.recipes[n], false));
-  box.appendChild(h('p', 'hint', '內建地圖（' + (BUILTIN.recipes || []).length + ' 張）在最上方的地圖選單裡；載入後想留住修改，用上面的「儲存目前」存成自己的。'));
+/* ------------------------------------------------------------ 配方庫：搜尋、篩選、排序、直接編輯配方資料 */
+const builtinByName = (name) => (BUILTIN.recipes || []).find((r) => r.name === name) || null;
+const libDefault = () => ({ q: '', main: [], alt: [], min: '', max: '', todo: false, sort: 'name' });
+const libFilter = () => (state.ui.lib && typeof state.ui.lib === 'object' ? state.ui.lib : (state.ui.lib = libDefault()));
+// 全部配方：自己存的＋沒被自己版本蓋掉的內建配方
+function libEntries() {
+  const mine = Object.keys(state.recipes).map((name) => ({ name, r: state.recipes[name], mine: true, builtin: builtinByName(name) }));
+  return mine.concat((BUILTIN.recipes || []).filter((r) => !state.recipes[r.name]).map((r) => ({ name: r.name, r, mine: false, builtin: r })));
 }
+function libMatch(e, f) {
+  const r = e.r, main = r.color >= 0 ? r.color : -1, q = (f.q || '').trim().toLowerCase();
+  if (q && !(e.name + ' ' + (r.note || '')).toLowerCase().includes(q)) return false;
+  if (f.main.length && !f.main.includes(main)) return false;
+  if (f.alt.length && !altsOf(r.alts, main).some((c) => f.alt.includes(c))) return false;
+  if (f.min !== '' && !(hasLevel(r) && +r.level >= +f.min)) return false;
+  if (f.max !== '' && !(hasLevel(r) && +r.level <= +f.max)) return false;
+  if (f.todo && main >= 0 && hasLevel(r)) return false;
+  return true;
+}
+function libSorted(list, sort) {
+  const lv = (e, none) => (hasLevel(e.r) ? +e.r.level : none), byName = (a, b) => a.name.localeCompare(b.name, 'zh-Hant');
+  const col = (e) => (e.r.color >= 0 ? e.r.color : 9);
+  const cmp = {
+    name: byName,
+    levelDesc: (a, b) => lv(b, -1) - lv(a, -1) || byName(a, b),
+    levelAsc: (a, b) => lv(a, 1e9) - lv(b, 1e9) || byName(a, b), // 沒填等級的排最後
+    color: (a, b) => col(a) - col(b) || lv(b, -1) - lv(a, -1) || byName(a, b),
+    recent: (a, b) => (b.mine ? b.r.t || 0 : -1) - (a.mine ? a.r.t || 0 : -1) || byName(a, b),
+  }[sort] || byName;
+  return list.slice().sort(cmp);
+}
+function taskSummary(r) {
+  const t = r.task || {}, o = [];
+  if (+t.minBaseAtk > 0) o.push('攻≥' + t.minBaseAtk);
+  if (+t.minBaseDef > 0) o.push('防≥' + t.minBaseDef);
+  if (t.maxPenalty !== undefined && t.maxPenalty !== '' && t.maxPenalty !== null) o.push('懲罰≤' + t.maxPenalty);
+  if (+t.minSlots > 0) o.push('特性槽≥' + t.minSlots);
+  if (+t.minRangeL > 0) o.push('範圍左≥' + t.minRangeL);
+  if (+t.minRangeR > 0) o.push('範圍右≥' + t.minRangeR);
+  if (t.wantColor >= 0) o.push('顏色＝' + CNAME[t.wantColor]);
+  return o.join('、');
+}
+// 在配方庫裡直接改配方資料。內建配方被改到時，先複製成「你的版本」再改
+function editRecipe(name, patch) {
+  syncRecipe();
+  let r = state.recipes[name];
+  if (!r) {
+    const b = builtinByName(name); if (!b) return null;
+    r = clone(b); delete r.name; r.t = Date.now(); state.recipes[name] = r;
+  }
+  Object.assign(r, patch);
+  const main = r.color >= 0 ? r.color : -1; r.alts = altsOf(r.alts, main);
+  // 改的是目前載入的那張：畫面上的配方資料一起更新
+  if (state.curRecipe === name && state.curRecipeSig === boardSig() && ('color' in patch || 'alts' in patch || 'level' in patch)) {
+    state.cardColor = main; state.cardAlts = r.alts.slice(); state.cardLevel = hasLevel(r) ? r.level : ''; bindCardInfo(); updateBaseHint(); relink();
+  }
+  save(); renderCurRecipe();
+  return r;
+}
+function libCard(e) {
+  const el = h('div', 'libcard'), name = e.name;
+  const get = () => state.recipes[name] || e.builtin;
+  const paint = () => {
+    const r = get(), mine = !!state.recipes[name], main = r.color >= 0 ? r.color : -1, alts = altsOf(r.alts, main);
+    const isCur = state.curRecipe === name && state.curRecipeSig === boardSig();
+    el.className = 'libcard' + (isCur ? ' cur' : '');
+    el.innerHTML = '';
+    const hd = h('div', 'lhd'); hd.appendChild(h('b', '', (cardTag(r) ? cardTag(r) + ' ' : '') + name));
+    if (isCur) hd.appendChild(h('span', 'tag cur', '目前'));
+    hd.appendChild(h('span', 'tag', !mine ? '內建' : e.builtin ? '內建・我的版本' : '我的'));
+    const cells = Object.keys(r.board || {}).length, zs = (r.zv || []).length, filled = (r.zv || []).filter((z) => z.atk > 0 || z.def > 0).length;
+    const info = h('div', 'linfo', cells + ' 格・' + zs + ' 區域・已填數值 ' + filled + '/' + zs + (r.limit ? '・粒子上限 ' + r.limit : '') + (mine && r.t ? '・存於 ' + fmtDay(r.t) : ''));
+    const task = taskSummary(r);
+    const ed = h('div', 'ledit');
+    const ml = h('label'); ml.append('主色'); const sel = h('select', 'lmain'); sel.innerHTML = colorOptions('未填', main); ml.appendChild(sel);
+    const ll = h('label'); ll.append('等級'); const lvi = h('input', 'llevel'); lvi.type = 'number'; lvi.min = 0; lvi.max = 999; lvi.placeholder = '未填'; lvi.value = hasLevel(r) ? r.level : ''; ll.appendChild(lvi);
+    const al = h('span', 'colchips'); al.append('可轉');
+    CNAME.forEach((n, i) => {
+      const b = h('button', 'colchip' + (alts.includes(i) ? ' on' : '')); b.dataset.c = i; b.title = '可轉成' + n; b.disabled = i === main;
+      b.innerHTML = '<span class="dot" style="background:' + COLORS[i] + '"></span>' + n;
+      b.onclick = () => { const set = new Set(altsOf(get().alts, get().color)); if (set.has(i)) set.delete(i); else set.add(i); editRecipe(name, { alts: [...set] }); paint(); };
+      al.appendChild(b);
+    });
+    ed.append(ml, ll, al);
+    sel.onchange = () => { editRecipe(name, { color: +sel.value }); paint(); };
+    // 等級不重畫整張卡（不然 Tab 到下一格的焦點會跑掉），只更新標題
+    lvi.onchange = () => { const v = lvi.value === '' ? '' : Math.max(0, Math.min(999, Math.floor(+lvi.value) || 0)); const nr = editRecipe(name, { level: v }); if (nr) hd.firstChild.textContent = (cardTag(nr) ? cardTag(nr) + ' ' : '') + name; };
+    const note = h('input', 'cnote'); note.type = 'text'; note.value = r.note || ''; note.placeholder = '備註';
+    note.onchange = () => editRecipe(name, { note: note.value });
+    const bs = h('div', 'lbtns');
+    const mkb = (txt, fn, cls, title) => { const b = h('button', cls || 'ghost', txt); if (title) b.title = title; b.onclick = fn; bs.appendChild(b); return b; };
+    mkb('載入', () => { if (applyMap(get(), name)) { closeLibrary(); toast('已載入「' + name + '」', 'good'); } }, 'primary', '取代目前的板子、各區域數值、配方資料與任務條件');
+    if (mine) {
+      mkb('覆蓋', () => { if (confirm('用目前的板子與數值覆蓋「' + name + '」？')) saveMap(name); }, '', '把目前畫面上的狀態存回這個名稱');
+      if (name in state.recipeBak) mkb('↶ 復原修改', () => revertRecipe(name), 'ghost', '回到這次載入它之後、自動儲存改寫之前的內容');
+      mkb('匯出', () => download('infalsus-map-' + name + '.json', JSON.stringify({ recipes: { [name]: get() } }, null, 1)), '', '只匯出這一張配方');
+      mkb(e.builtin ? '還原內建' : '刪除', () => {
+        if (!confirm(e.builtin ? '刪掉你改過的「' + name + '」，回到程式內建的版本？（無法復原）' : '刪除配方「' + name + '」？（無法復原；建議先匯出）')) return;
+        if (state.curRecipe === name) unlinkRecipe(); // 畫面上的內容不能再寫回去
+        delete state.recipes[name]; delete state.recipeBak[name]; save(); renderLibrary();
+      }, 'ghost danger');
+    }
+    el.append(hd, info);
+    if (task) el.appendChild(h('div', 'linfo', '任務：' + task));
+    el.append(ed, note, bs);
+  };
+  paint();
+  return el;
+}
+function renderLibChips(box, label, picked, withNone, onToggle) {
+  box.innerHTML = ''; box.append(label);
+  (withNone ? [-1, 0, 1, 2, 3, 4] : [0, 1, 2, 3, 4]).forEach((c) => {
+    const b = h('button', 'colchip' + (picked.includes(c) ? ' on' : '')); b.dataset.c = c;
+    b.innerHTML = c >= 0 ? '<span class="dot" style="background:' + COLORS[c] + '"></span>' + CNAME[c] : '未填';
+    b.onclick = () => onToggle(c);
+    box.appendChild(b);
+  });
+}
+// 畫面上方的名稱一定更新；配方庫開著才重畫清單
+function renderLibrary() {
+  renderCurRecipe();
+  const box = $('#mapList'); if (!box || $('#libModal').hidden) return;
+  const f = libFilter();
+  const toggle = (key) => (c) => { f[key] = f[key].includes(c) ? f[key].filter((x) => x !== c) : f[key].concat(c); save(); renderLibrary(); };
+  renderLibChips($('#libMain'), '主色', f.main, true, toggle('main'));
+  renderLibChips($('#libAlt'), '可轉成', f.alt, false, toggle('alt'));
+  $('#libQ').value = f.q; $('#libMin').value = f.min; $('#libMax').value = f.max; $('#libTodo').checked = !!f.todo; $('#mapSort').value = f.sort;
+  const all = libEntries(), shown = libSorted(all.filter((e) => libMatch(e, f)), f.sort);
+  $('#libCount').textContent = '顯示 ' + shown.length + ' / ' + all.length + ' 張';
+  box.innerHTML = '';
+  if (!shown.length) box.appendChild(h('p', 'hint', '沒有符合條件的配方。按「清除條件」看全部。'));
+  shown.forEach((e) => box.appendChild(libCard(e)));
+}
+function openLibrary() { menu.hidden = true; $('#libModal').hidden = false; renderLibrary(); const q = $('#libQ'); q.focus(); q.select(); }
+function closeLibrary() { $('#libModal').hidden = true; }
+$('#btnLibrary').onclick = openLibrary;
+$('#btnLibClose').onclick = closeLibrary;
+$('#libModal').addEventListener('pointerdown', (e) => { if (e.target === $('#libModal')) closeLibrary(); });
+$('#libQ').oninput = () => { libFilter().q = $('#libQ').value; save(); renderLibrary(); };
+$('#libMin').onchange = () => { libFilter().min = $('#libMin').value; save(); renderLibrary(); };
+$('#libMax').onchange = () => { libFilter().max = $('#libMax').value; save(); renderLibrary(); };
+$('#libTodo').onchange = () => { libFilter().todo = $('#libTodo').checked; save(); renderLibrary(); };
+$('#mapSort').onchange = () => { libFilter().sort = $('#mapSort').value; save(); renderLibrary(); };
+$('#libReset').onclick = () => { state.ui.lib = Object.assign(libDefault(), { sort: libFilter().sort }); save(); renderLibrary(); };
 $('#btnMapSave').onclick = () => {
   const name = $('#mapName').value.trim() || state.curRecipe;
-  if (!name) { toast('請先輸入地圖名稱', 'bad'); $('#mapName').focus(); return; }
+  if (!name) { toast('請先輸入配方名稱', 'bad'); $('#mapName').focus(); return; }
   if (state.recipes[name] && !confirm('已經有「' + name + '」，要用目前的內容覆蓋嗎？')) return;
   saveMap(name); $('#mapName').value = '';
 };
 $('#mapName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#btnMapSave').click(); } };
 $('#btnMapsExport').onclick = () => {
-  if (!Object.keys(state.recipes).length) { toast('還沒有存任何地圖', 'bad'); return; }
+  if (!Object.keys(state.recipes).length) { toast('還沒有存任何配方', 'bad'); return; }
   download('infalsus-maps.json', JSON.stringify({ recipes: state.recipes }, null, 1));
 };
 $('#btnMapCsv').onclick = () => { if (!zonesNow.length) { toast('目前沒有區域', 'bad'); return; } download('infalsus-zones.csv', zonesCsv(), 'text/csv;charset=utf-8'); };
-$('#btnRecipeLoad').onclick = () => { if (loadRecipeByValue($('#recipeSel').value)) toast('已載入地圖', 'good'); };
-$('#btnClearBoard').onclick = () => { if (confirm('清空整個板子？（可以復原）')) { pushHist(); state.board = {}; state.zv = []; resetTaskConditions(); save(); bindSettings(); drawBoard(); refreshZones(); syncRecipeSel(null, ''); } };
-$('#btnReset').onclick = () => { if (confirm('把所有資料還原成初始狀態（預設粒子庫存、第一張內建地圖；自己存的地圖會被清除，卡牌紀錄會保留）？')) { const keepCards = state.cards; state = firstRun(); state.cards = keepCards; hist.length = 0; runs = []; curRun = -1; save(); initAll(true); if ((BUILTIN.recipes || []).length) $('#recipeSel').value = 'preset:0'; } };
+$('#btnClearBoard').onclick = () => { if (confirm('清空整個板子？（可以復原；目前的配方不受影響）')) { pushHist(); unlinkRecipe(); state.board = {}; state.zv = []; resetTaskConditions(); save(); bindSettings(); drawBoard(); refreshZones(); renderCurRecipe(); } };
+$('#btnReset').onclick = () => { if (confirm('把所有資料還原成初始狀態（預設粒子庫存、第一張內建配方；自己存的配方會被清除，卡牌紀錄和編組卡池會保留）？')) { const keepCards = state.cards, keepDeck = state.deck; linkBase = null; state = firstRun(); state.cards = keepCards; state.deck = keepDeck; hist.length = 0; runs = []; curRun = -1; save(); initAll(true); markFirstRecipe(); } };
 function download(name, text, mime) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime || 'application/json' })); a.download = name; a.click(); }
 $('#btnExport').onclick = () => download('infalsus-data.json', JSON.stringify(state, null, 1));
 $('#btnExportParticles').onclick = () => download('infalsus-particles.json', JSON.stringify({ stacks: state.stacks }, null, 1));
@@ -1887,15 +2848,17 @@ $('#fileImport').onchange = (e) => {
     try {
       // 只覆蓋檔案裡有的欄位：只含 stacks 的檔案（粒子庫存）不會洗掉板子；配方存檔也會保留
       const o = JSON.parse(rd.result);
-      // 只有地圖的檔案（「只有地圖」或單張地圖匯出）：逐張加入，同名的先問要不要覆蓋，不動其他資料
+      syncRecipe();
+      // 只有配方的檔案（「只有配方」或單張配方匯出）：逐張加入，同名的先問要不要覆蓋，不動其他資料
       if (o && o.recipes && typeof o.recipes === 'object' && !o.board && !o.stacks && !o.settings && !o.cards) {
         let n = 0, rep = 0;
         for (const name of Object.keys(o.recipes)) {
           const r = o.recipes[name]; if (!r || typeof r.board !== 'object') continue;
           if (state.recipes[name]) { if (!confirm('已經有「' + name + '」，用匯入的覆蓋嗎？')) continue; rep++; }
-          state.recipes[name] = r; n++;
+          if (state.curRecipe === name) unlinkRecipe(); // 匯入的版本和畫面不同，斷開才不會被蓋回去
+          state.recipes[name] = r; delete state.recipeBak[name]; n++;
         }
-        save(); renderRecipes(); renderMaps(); toast('匯入 ' + n + ' 張地圖' + (rep ? '（覆蓋 ' + rep + ' 張）' : ''), n ? 'good' : 'bad');
+        save(); renderLibrary(); toast('匯入 ' + n + ' 張配方' + (rep ? '（覆蓋 ' + rep + ' 張）' : ''), n ? 'good' : 'bad');
         return;
       }
       const merged = Object.assign({}, state, o);
@@ -1907,7 +2870,7 @@ $('#fileImport').onchange = (e) => {
         const have = new Set(state.cards.map((c) => c.id));
         merged.cards = state.cards.concat(o.cards.filter((c) => c && c.id && !have.has(c.id) && Array.isArray(c.pieces) && Array.isArray(c.zones) && c.pen)).sort((p, q) => q.t - p.t);
       }
-      state = normalizeState(merged); save(); initAll(!!o.board); toast('已匯入', 'good');
+      linkBase = null; state = normalizeState(merged); save(); initAll(!!o.board); toast('已匯入', 'good');
     } catch (err) { toast('匯入失敗：' + err.message, 'bad'); }
   };
   rd.readAsText(f); e.target.value = '';
@@ -1957,14 +2920,14 @@ $('#btnShotRedo').onclick = () => { if (shot) { $('#shotMsg').textContent = '重
 $('#btnShotOk').onclick = () => {
   if (!shot || !shot.r) return;
   if (Object.keys(state.board).length && !confirm('匯入會取代目前板子上的內容（可以復原），確定嗎？')) return;
-  pushHist();
+  pushHist(); unlinkRecipe();
   const B = {}; for (const k in shot.r.cells) B[k] = { t: shot.r.cells[k], g: 0 };
   state.board = B; state.zv = []; selZone = -1;
   const cleared = resetTaskConditions();
   save();
   $('#shotModal').hidden = true; shot = null;
-  bindSettings(); drawBoard(); refreshZones(); fitView(); showTab('zones'); syncRecipeSel(null, '');
-  toast('已匯入板子：請到「區域」分頁填各區域的攻防值' + (cleared.length ? '（上一張地圖的任務條件已清掉：' + cleared.join('、') + '）' : ''), 'good', 6000);
+  bindSettings(); drawBoard(); refreshZones(); fitView(); showTab('zones'); renderCurRecipe();
+  toast('已匯入板子：請到「區域」分頁填各區域的攻防值' + (cleared.length ? '（上一張配方的任務條件已清掉：' + cleared.join('、') + '）' : ''), 'good', 6000);
 };
 window.addEventListener('paste', (e) => {
   const items = (e.clipboardData && e.clipboardData.items) || [];
@@ -1992,6 +2955,7 @@ function setChip(sel, kind, text, tab) {
   const c = $(sel); c.className = 'chip ' + kind; c.textContent = text; c.onclick = () => { if (tab) showTab(tab); };
 }
 function updateReady() {
+  renderCurRecipe();
   const nCells = Object.keys(state.board).length, ez = effZones(), nz = ez.length;
   const filled = ez.filter((z) => z.atk > 0 || z.def > 0).length;
   const nst = state.stacks.length;
@@ -2013,6 +2977,9 @@ document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e
 menu.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') menu.hidden = true; });
 window.addEventListener('keydown', (e) => {
   const tag = e.target && e.target.tagName; const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && $('#shotModal').hidden && $('#shapeModal').hidden) { e.preventDefault(); openLibrary(); return; }
+  if (!$('#libModal').hidden) { if (e.key === 'Escape') closeLibrary(); return; }
+  if (!$('#deckModal').hidden) { if (e.key === 'Escape') closeDeck(); return; }
   if (e.key === 'Escape') {
     if (!$('#shotModal').hidden) { $('#btnShotCancel').click(); return; }
     if (!$('#shapeModal').hidden) { closeEditor(); invChanged(); return; }
@@ -2028,19 +2995,21 @@ window.addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = 
 /* ------------------------------------------------------------ 初始化 */
 function initAll(fit) {
   view = state.view || (state.view = { x: 260, y: 220, z: 1 });
-  buildTools(); drawBoard(); refreshZones(); renderInventory(); bindSettings(); renderRecipes(); closeEditor();
-  showTab(state.ui.tab || 'zones'); setMode(state.ui.mode || 'view'); renderRuns(); renderCards(); renderMaps(); updateGuide(); updateReady(); updateUndoBtn();
+  buildTools(); drawBoard(); refreshZones(); renderInventory(); bindSettings(); closeEditor();
+  showTab(state.ui.tab || 'zones'); setMode(state.ui.mode || 'view'); renderRuns(); renderCards(); renderLibrary(); updateGuide(); updateReady(); updateUndoBtn();
   $('#showPieces').checked = !!state.ui.showPieces;
+  relink();
   if (fit) { requestAnimationFrame(fitView); setTimeout(fitView, 120); }
 }
+// 第一次打開（或還原初始狀態）時的板子就是第一張內建配方
+function markFirstRecipe() { const r = (BUILTIN.recipes || [])[0]; if (r) { state.curRecipe = r.name; state.curRecipeSig = boardSig(); relink(); save(); } }
 initAll(FIRST);
-if (FIRST && (BUILTIN.recipes || []).length) $('#recipeSel').value = 'preset:0';
-else if (state.curRecipe && state.curRecipeSig === boardSig()) syncRecipeSel(null, state.curRecipe); // 重新整理後，選單也要對應目前的板子
-else $('#recipeSel').value = '';
+if (FIRST) markFirstRecipe();
 window.__app = {
   get state() { return state; }, get runs() { return runs; }, get cards() { return state.cards; }, cardsCsv, buildProblem, refreshZones, runGoals, Solver,
   startSolve() { return runGoals([state.settings.goal]); },
-  load(obj) { state = normalizeState(obj); save(); initAll(false); },
+  load(obj) { linkBase = null; state = normalizeState(obj); save(); initAll(false); },
+  syncRecipe,
 };
 })();
 </script>

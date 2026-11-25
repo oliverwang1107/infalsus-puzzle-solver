@@ -85,15 +85,84 @@ fn start_solve(id: u64, threads: u64, limit: f64, data: &str, children: &Childre
     });
 }
 
+const TITLE: &str = "In Falsus 製卡最佳化";
+
+/// 只准開一個視窗：兩個視窗共用同一份存檔，各自把整份狀態寫回去，後存的會蓋掉先存的。
+#[cfg(windows)]
+mod single {
+    use std::ffi::c_void;
+    use std::time::{Duration, Instant};
+
+    type Handle = *mut c_void;
+    const ERROR_ALREADY_EXISTS: u32 = 183;
+    const SW_RESTORE: i32 = 9;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateMutexW(attributes: *const c_void, initial_owner: i32, name: *const u16) -> Handle;
+        fn CloseHandle(handle: Handle) -> i32;
+        fn GetLastError() -> u32;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn FindWindowW(class: *const u16, title: *const u16) -> Handle;
+        fn IsIconic(window: Handle) -> i32;
+        fn ShowWindow(window: Handle, command: i32) -> i32;
+        fn SetForegroundWindow(window: Handle) -> i32;
+        fn MessageBoxW(window: Handle, text: *const u16, caption: *const u16, kind: u32) -> i32;
+    }
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(Some(0)).collect()
+    }
+
+    /// 回傳＝這次要照常開啟。已經開著就把那個視窗叫到前面、回傳 false。
+    /// 鎖是一個具名 mutex，拿到的 handle 故意不關：程式結束（含當掉）時系統自己收走。
+    pub fn claim(title: &str) -> bool {
+        let name = wide("Local\\InFalsusSolver-single-window");
+        let title_w = wide(title);
+        let start = Instant::now();
+        loop {
+            // SAFETY: 字串都以 0 結尾，呼叫期間還活著
+            unsafe {
+                let mutex = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+                if mutex.is_null() || GetLastError() != ERROR_ALREADY_EXISTS {
+                    return true; // 建不出 mutex 時寧可照開
+                }
+                CloseHandle(mutex); // 自己這份要放掉，不然前一個結束後鎖還在
+                let window = FindWindowW(std::ptr::null(), title_w.as_ptr());
+                if !window.is_null() {
+                    if IsIconic(window) != 0 {
+                        ShowWindow(window, SW_RESTORE);
+                    }
+                    SetForegroundWindow(window);
+                    return false;
+                }
+            }
+            // 鎖還在但找不到視窗：前一個剛啟動還沒開出視窗，或剛關掉還沒結束完 → 等一下再看
+            if start.elapsed() > Duration::from_secs(15) {
+                let text = wide("上一個視窗還沒結束（正在啟動或關閉中）。\n請等幾秒再開一次。");
+                // SAFETY: 同上
+                unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title_w.as_ptr(), 0x40) };
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    // 求解子行程要在單一視窗檢查之前分出去（它就是自己再開一次）
     if args.len() >= 5 && args[1] == "--solve" { solve_mode(&args); }
+    #[cfg(windows)]
+    if !single::claim(TITLE) { return; }
 
     let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
     let event_loop = EventLoopBuilder::<Ev>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let window = WindowBuilder::new()
-        .with_title("In Falsus 製卡最佳化")
+        .with_title(TITLE)
         .with_window_icon(Icon::from_rgba(include_bytes!("../icon_64.rgba").to_vec(), 64, 64).ok())
         .with_inner_size(LogicalSize::new(1400.0, 900.0))
         .build(&event_loop)
