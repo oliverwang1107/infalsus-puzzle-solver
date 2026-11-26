@@ -7,6 +7,7 @@ const esc = (t) => t.replace(/<\/script>/gi, '<\\/script>');
 const solver = esc(read('src', 'solver.js'));
 const importer = esc(read('src', 'importer.js'));
 const deck = esc(read('src', 'deck.js'));
+const craft = esc(read('src', 'craft.js'));
 const solverWasm = esc(read('src', 'solver_wasm.js'));
 // WASM 搜尋引擎（wasm/solver.wasm 有提交進 repo；改了 wasm/src/lib.rs 要先 npm run build:wasm）
 const wasmFile = path.join(__dirname, 'wasm', 'solver.wasm');
@@ -51,8 +52,8 @@ const presets = {
 };
 const presetsJSON = JSON.stringify(presets).replace(/</g, '\\u003c');
 
-for (const m of ['/*__SOLVER__*/', '/*__SOLVER_WASM__*/', '/*__WASM_B64__*/', '/*__IMPORTER__*/', '/*__DECK__*/', '/*__PRESETS__*/']) if (!tpl.includes(m)) throw new Error('範本缺少 ' + m + ' 標記');
-const out = tpl.replace('/*__SOLVER__*/', () => solver).replace('/*__SOLVER_WASM__*/', () => solverWasm).replace('/*__WASM_B64__*/', () => wasmB64).replace('/*__IMPORTER__*/', () => importer).replace('/*__DECK__*/', () => deck).replace('/*__PRESETS__*/', () => presetsJSON);
+for (const m of ['/*__SOLVER__*/', '/*__SOLVER_WASM__*/', '/*__WASM_B64__*/', '/*__IMPORTER__*/', '/*__DECK__*/', '/*__CRAFT__*/', '/*__PRESETS__*/']) if (!tpl.includes(m)) throw new Error('範本缺少 ' + m + ' 標記');
+const out = tpl.replace('/*__SOLVER__*/', () => solver).replace('/*__SOLVER_WASM__*/', () => solverWasm).replace('/*__WASM_B64__*/', () => wasmB64).replace('/*__IMPORTER__*/', () => importer).replace('/*__DECK__*/', () => deck).replace('/*__CRAFT__*/', () => craft).replace('/*__PRESETS__*/', () => presetsJSON);
 fs.writeFileSync(path.join(__dirname, 'infalsus_solver.html'), out);
 // 部署用的資產資料夾（Cloudflare Worker 的 assets）：dist/index.html＋_headers
 const distDir = path.join(__dirname, 'dist');

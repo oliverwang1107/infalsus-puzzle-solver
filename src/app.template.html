@@ -259,6 +259,11 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
 .craftrow .craft-traits{grid-column:2/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .craftrow .craft-traits:empty{display:none}
 .craftrow button{font-size:12px;padding:2px 8px}
+#saveFail{position:fixed;left:0;right:0;top:0;z-index:9999;background:#5a1d20;color:#fff;border-bottom:2px solid var(--bad);padding:8px 14px;font-size:13px;font-weight:600}
+.craftrow .craft-act{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.craftrow .craft-st{font-size:11px}
+.craftrow .craft-st.good{color:var(--good,#3a9a5b)}
+.craftrow .craft-st.warn{color:var(--warn,#b7791f)}
 .deck-col .crafttag{color:#1b1200;background:var(--warn);border-radius:99px;padding:0 7px;font-weight:700;align-self:flex-start}
 .deck-col button.view{font-size:12px;padding:3px 6px}
 .loadout{border-top:1px dashed var(--line);padding-top:5px;display:flex;flex-direction:column;gap:3px}
@@ -559,9 +564,12 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
       </div>
       <div class="deck-sec">
         <h3>🛠 自動製卡</h3>
-        <p class="hint">把勾選的配方解出各種做法（每個能做的顏色 × 拿幾個特性格、左右範圍多少 × 平衡／偏攻／偏防）當候選卡。上面的推薦會挑卡、排順序，並告訴你<b>每張要幾個特性格、裝什麼特性、範圍多少</b>；標「要製作」的卡可以按「看怎麼擺」。</p>
+        <p class="hint">把勾選的配方解出各種做法（每個能做的顏色 × 拿幾個特性格、左右範圍多少 × 平衡／偏攻／偏防，勾「細緻攻防取捨」再加上中間的攻防組合）當候選卡。上面的推薦會挑卡、排順序，並告訴你<b>每張要幾個特性格、裝什麼特性、範圍多少</b>；標「要製作」的卡可以按「看怎麼擺」。
+          做到一半停掉或關掉程式，下次按「開始製卡」會<b>接著做</b>，做過的不會丟；「接著找最佳」把沒證明最佳的做法加長時間（每輪 ×4）重解，直到全部證明或按停止。</p>
         <div class="deck-opts" style="margin-top:0">
-          <button id="btnCraftRun" class="primary">開始製卡</button><button id="btnCraftStop" disabled>■ 停止</button><button id="btnCraftClear" class="ghost">清除製卡結果</button>
+          <button id="btnCraftRun" class="primary" title="做還沒做完的配方（做過的題目直接沿用）">開始製卡</button><button id="btnCraftMore" title="勾選的配方裡，還沒證明最佳的做法用更長的時間重解（這次的時限 → ×4 → ×16…），直到全部證明或按停止。已經做好的卡不會被刪掉或蓋掉">接著找最佳</button><button id="btnCraftStop" disabled>■ 停止</button><button id="btnCraftClear" class="ghost">清除製卡結果</button>
+          <label title="除了平衡／偏攻／偏防，再找「攻擊至少多少時防禦最多」的各種中間做法（編組常常要的是攻擊剛好夠打贏、其餘全拿防禦的卡）。求解次數大約多 5～6 倍"><input type="checkbox" id="ckFine">細緻攻防取捨</label>
+          <label id="ckParBox" hidden title="桌面版：同時解好幾種做法，每種分到的執行緒＝核心數 ÷ 這個數。小題目多的時候比較快；1＝一次一種（每種用全部核心）">同時解<input type="number" id="ckPar" min="1" max="8">種</label>
           <label title="只有等級到這個數字的配方會製卡、會被推薦（沒填等級的也不算）。填 0＝不限。「我的卡池」不受影響">只做等級 ≥<input type="number" id="ckMinLv" min="0" max="999"></label>
           <label title="每一種做法最多花多久。沒解完就用目前最好的">每種做法最多<input type="number" id="ckTime" min="1" max="600">秒</label>
           <label title="粒子效能固定 100 解出來的攻防會乘上這個倍率（＝實際做卡的平均粒子效能 ÷ 100；遊戲製卡畫面左邊的「平均粒子效能」900 就是 9 倍）">製卡倍率 ×<input type="number" id="ckMult" min="0.1" max="100" step="0.1"></label>
@@ -616,6 +624,7 @@ table.kv td:first-child{color:var(--muted);width:104px;white-space:nowrap}
 <script id="wasm-b64" type="text/plain">/*__WASM_B64__*/</script>
 <script id="importer-src">/*__IMPORTER__*/</script>
 <script id="deck-src">/*__DECK__*/</script>
+<script id="craft-src">/*__CRAFT__*/</script>
 <script id="presets-json" type="application/json">/*__PRESETS__*/</script>
 <script>
 (function () {
@@ -673,7 +682,7 @@ function defaultState() {
 }
 // 編組推薦的資料：對手五張、卡池與條件
 function defaultDeck() { return { opp: [0, 1, 2, 3, 4].map(() => ({ color: -1, atk: '', def: '', rl: 0, rr: 0, traits: [] })), level: 0, colorPct: 5, near: 0, brk: 5, minHp: 0, stack: 'add', priority: 'hp', unique: true, pool: [], craft: defaultCraft() }; }
-function defaultCraft() { return { time: 5, minLevel: 4, mult: 9, auto: true, assume: { slots: 3, rl: 1, rr: 1 }, have: {}, dup: false, useMission: false, use: true, pool: true, skip: {}, planned: {}, done: {} }; }
+function defaultCraft() { return { time: 5, minLevel: 4, mult: 9, fine: true, auto: true, assume: { slots: 3, rl: 1, rr: 1 }, have: {}, dup: false, useMission: false, use: true, pool: true, skip: {}, planned: {}, done: {} }; }
 function normalizeDeck(d) {
   const out = Object.assign(defaultDeck(), d && typeof d === 'object' ? d : {});
   const o = Array.isArray(out.opp) ? out.opp : [];
@@ -687,6 +696,8 @@ function normalizeDeck(d) {
   out.craft = Object.assign(defaultCraft(), out.craft && typeof out.craft === 'object' ? out.craft : {});
   for (const k of ['skip', 'planned', 'done', 'have']) if (!out.craft[k] || typeof out.craft[k] !== 'object') out.craft[k] = {};
   out.craft.assume = Object.assign(defaultCraft().assume, out.craft.assume && typeof out.craft.assume === 'object' ? out.craft.assume : {});
+  // 存檔裡壓縮過的製卡結果展開回原本的格式（見 src/craft.js packDone）。展開失敗的保留原樣，絕不能讓整份讀檔失敗
+  for (const k of Object.keys(out.craft.done)) { try { out.craft.done[k] = CraftFlow.unpackDone(out.craft.done[k]); } catch (e) { console.error('製卡結果展開失敗，保留原樣：' + k, e); } }
   return out;
 }
 function normalizeState(s) {
@@ -720,15 +731,43 @@ function firstRun() {
   return st;
 }
 let FIRST = false;
-let state = (function () { try { const t = localStorage.getItem(STORE); if (t) return normalizeState(JSON.parse(t)); } catch (e) {} FIRST = true; return firstRun(); })();
+// 讀檔失敗（存檔壞了、或這個版本讀不懂）時不能存檔：不然會用「第一次開啟」的空白狀態蓋掉原本的資料
+let LOAD_FAILED = false;
+let state = (function () { let t = null; try { t = localStorage.getItem(STORE); if (t) return normalizeState(JSON.parse(t)); } catch (e) { console.error(e); if (t) LOAD_FAILED = true; } FIRST = true; return firstRun(); })();
 let saveTimer = 0;
-let saveWarned = false;
+let saveWarned = false, storeChars = 0;
+// 存進 localStorage 的樣子：製卡結果壓縮（CraftFlow.packDone）。第一次、或卡／題目數變了的配方先驗證「壓過再展開一模一樣」才用壓的
+const packChecked = new Map();
+function storedState() {
+  const done = state.deck && state.deck.craft && state.deck.craft.done;
+  if (!done || !Object.keys(done).length) return state;
+  const packed = {};
+  for (const [name, d] of Object.entries(done)) {
+    const key = d ? (d.cands || []).length + ':' + Object.keys(d.tasks || {}).length : '';
+    if (packChecked.get(name) === key) { packed[name] = CraftFlow.packDone(d); continue; }
+    const p = CraftFlow.packDoneSafe(d); packed[name] = p;
+    if (p !== d) packChecked.set(name, key); else console.warn('製卡結果壓縮後對不上，照原格式存：' + name);
+  }
+  return Object.assign({}, state, { deck: Object.assign({}, state.deck, { craft: Object.assign({}, state.deck.craft, { done: packed }) }) });
+}
+// 存檔失敗時一直顯示在畫面最上面，直到存成功（以前只跳一次提示，之後的修改沒存到也看不出來）
+function showSaveFail(msg) {
+  let bar = document.getElementById('saveFail');
+  if (!msg) { if (bar) bar.hidden = true; return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'saveFail'; bar.setAttribute('role', 'alert'); document.body.appendChild(bar); }
+  bar.textContent = msg; bar.hidden = false;
+}
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
+    if (LOAD_FAILED) { showSaveFail('⚠ 讀不到原本的存檔（可能是存檔壞了或版本不合），為了不蓋掉它，這次開啟的修改都不會存。請關掉，改用原本的版本開啟並「⋯ 更多 → 全部資料」匯出備份。'); return; }
     syncRecipe();
-    try { localStorage.setItem(STORE, JSON.stringify(state)); }
-    catch (e) { if (!saveWarned) { saveWarned = true; try { toast('無法儲存到瀏覽器（空間滿了或被封鎖）：請用「匯出全部資料」備份，並匯出 CSV 後清除舊的卡牌紀錄。', 'bad', 9000); } catch (e2) {} } }
+    let text = '';
+    try { text = JSON.stringify(storedState()); localStorage.setItem(STORE, text); storeChars = text.length; showSaveFail(''); }
+    catch (e) {
+      showSaveFail('⚠ 存檔失敗' + (text ? '（要存 ' + Math.round(text.length / 10000) + ' 萬字，瀏覽器的空間可能滿了）' : '') + '：最近的修改都還沒存到。請馬上「⋯ 更多 → 全部資料」匯出備份，再清掉用不到的卡牌紀錄、舊的製卡結果。');
+      if (!saveWarned) { saveWarned = true; try { toast('無法儲存到瀏覽器（空間滿了或被封鎖）：請用「匯出全部資料」備份，並匯出 CSV 後清除舊的卡牌紀錄。', 'bad', 9000); } catch (e2) {} }
+    }
   }, 150);
 }
 
@@ -1561,6 +1600,11 @@ function getWorkerURL() {
 let NATIVE = null; // 本機伺服器提供原生求解器時：{ cores }
 if (window.__DESKTOP) { // 桌面版（Rust 視窗）：求解交給同一個 exe 的子行程
   NATIVE = { cores: window.__DESKTOP.cores, desktop: true }; $('#nativeBox').hidden = false;
+  if (window.__DESKTOP.test) { // 測試版：另一份存檔，畫面上標出來免得和正式版搞混
+    document.title += '（測試版）';
+    const tag = document.createElement('div'); tag.textContent = '測試版・存檔和正式版分開'; tag.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9998;background:#7a4b00;color:#fff;padding:3px 10px;border-radius:10px;font-size:12px;pointer-events:none';
+    document.body.appendChild(tag);
+  }
   $('#nativeInfo').textContent = '桌面版：原生多執行緒求解器已內建（' + NATIVE.cores + ' 個邏輯核心），多個執行緒共用最佳值一起搜尋，通常比單執行緒 WASM 快很多。';
 } else if (/^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then((j) => {
@@ -1629,9 +1673,10 @@ function solveNative(prob, limitMs, hooks, threads) {
   const cancel = () => { if (finished) return; ac.abort(); finish({ r: best ? { pieces: best.pieces, value: best.value, score: null, nodes: 0, ms: 0, finished: false } : { pieces: [], score: null, nodes: 0, ms: 0, finished: false }, status: 'stopped' }); };
   return { promise, cancel };
 }
+let craftThreads = 0; // 自動製卡同時解好幾題時，每題分到的執行緒數（0＝照設定）
 function solveOnce(prob, limitMs, hooks) {
   if (NATIVE && state.settings.useNative !== false) {
-    const nat = solveNative(prob, limitMs, hooks, state.settings.threads > 0 ? state.settings.threads : NATIVE.cores);
+    const nat = solveNative(prob, limitMs, hooks, craftThreads > 0 ? craftThreads : state.settings.threads > 0 ? state.settings.threads : NATIVE.cores);
     let cancel = nat.cancel;
     const promise = nat.promise.then((res) => { if (res) return res; const w = solveWorker(prob, limitMs, hooks); cancel = w.cancel; return w.promise; });
     return { promise, cancel: () => cancel() };
@@ -2290,6 +2335,8 @@ const OPP_TEMPLATE = { level: 5, opp: [
   [1, 7300, 2700, '餘波攻擊 III'], [2, 6800, 3400, '外圍增強 III'], [0, 5400, 5300, '迴響攻擊 III'], [3, 2400, 9400, '外部增強 III'], [4, 1900, 10200, '突入攻擊 III'],
 ].map(([color, atk, def, t]) => ({ color, atk, def, rl: 1, rr: 1, traits: [t] })) };
 const CRAFT_GOALS = { balanced: '平衡', atk: '偏攻', def: '偏防' };
+// 一種做法的說明（取捨線的做法＝偏防＋基礎攻擊至少 a、總懲罰最多 p）
+const craftGoalText = (v, goal) => (goal === 'front' || (v && v.minA !== undefined) ? '攻防取捨（基礎攻擊 ≥ ' + fmtNum((v && v.minA) || 0) + '・懲罰 ≤ ' + (v && v.p) + '）' : CRAFT_GOALS[goal] || goal);
 let crafting = false, craftCancel = false;
 const craftOpts = () => state.deck.craft;
 const recipeList = () => libEntries().slice().sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
@@ -2359,6 +2406,9 @@ function craftProblem(rec, v) {
     const st = state.settings;
     if (v.want >= 0) st.wantColor = v.want;
     st.minSlots = Math.max(+st.minSlots || 0, v.slots); st.minRangeL = Math.max(+st.minRangeL || 0, v.rl); st.minRangeR = Math.max(+st.minRangeR || 0, v.rr);
+    // 攻防取捨線的做法：基礎攻擊至少 minA、總懲罰最多 p（和配方本身的任務條件取比較嚴的）
+    if (v.minA > 0) st.minBaseAtk = Math.max(+st.minBaseAtk || 0, v.minA);
+    if (v.p !== undefined && v.p !== null) st.maxPenalty = st.maxPenalty === '' || st.maxPenalty == null ? v.p : Math.min(Math.floor(+st.maxPenalty) || 0, v.p);
     return buildProblem(v.goal);
   });
 }
@@ -2399,67 +2449,116 @@ function craftedCards() {
   }
   return out;
 }
-async function runCraft() {
+// 同時解幾題：只有桌面版（原生引擎）用；網頁版一次一題（和以前一樣）
+// 預設 4（2026-11-26 實測：同樣每題 10 秒，三張難配方從頭製卡 683 → 250 秒、證明最佳 35 → 34；8 種是 191 秒、33 題。見 notes_gpu.md）
+const craftPar = () => (NATIVE && NATIVE.desktop ? Math.max(1, Math.min(8, Math.floor(+(craftOpts().par === undefined ? 4 : craftOpts().par)) || 1)) : 1);
+const fmtDur = (ms) => (ms < 60000 ? Math.round(ms / 1000) + ' 秒' : ms < 3600000 ? Math.round(ms / 60000) + ' 分鐘' : (ms / 3600000).toFixed(1) + ' 小時');
+// 解一種做法（給 CraftFlow.runRecipe 用）。回傳 { status, ms, res: null | { fa, fd, A（基礎攻擊）, got（特性格、左、右）, pieces } }
+const craftCancels = new Set(); // 同時在解的每一題怎麼停（按「停止」全部停）
+async function craftSolve(rec, v, lim, lb) {
+  const prob = craftProblem(rec, v);
+  if (!prob.zones.length || !prob.stacks.some((s) => s.effs.length)) return { status: 'proved', ms: 0, res: null };
+  // 已知的解當下界（CraftFlow 給的，已經是這題目標權重下的分數、而且略低於那個解）：引擎只找比它好的，剪得更兇
+  if (lb > 0 && craftOpts().lb !== false) prob.settings.lowerBound = lb;
+  const run = { prob, S: null, r: null }, ts = Date.now();
+  let res, mine = null;
+  const setCancel = (c) => { if (mine) craftCancels.delete(mine); mine = c; if (c) craftCancels.add(c); };
+  try { res = await solveBest(prob, lim, { progress: () => {}, improve: () => {} }, run, () => craftCancel, setCancel); }
+  catch (err) { console.error(err); return { status: 'error', ms: Date.now() - ts, res: null }; }
+  finally { setCancel(null); }
+  const r = res.r, ms = Date.now() - ts;
+  if (!r || !r.pieces || !r.pieces.length) return { status: res.status, ms, res: null };
+  const sc = scoreOf(run, r.pieces), tt = traitTotals(prob, sc.completeZones);
+  return {
+    status: res.status, ms,
+    res: { fa: sc.finalAtk, fd: sc.finalDef, A: sc.atk, P: sc.Peff, got: [Math.min(3, tt.slot), Math.min(4, tt.rl), Math.min(4, tt.rr)],
+      pieces: r.pieces.map((p) => ({ color: p.color, size: p.size, eff: p.eff, stack: p.stack, names: p.names, qr: p.qr.map((c) => [c[0], c[1]]) })) },
+  };
+}
+/* 自動製卡。哪些題目要解、哪些可以跳過、結果怎麼記、怎麼接著上次做，都在 src/craft.js（CraftFlow）。
+ * opts：{ only: 配方名稱（只做這張，做過的照樣接著做）, more: true（接著找最佳：沒證明最佳的加長時限重解，每輪 ×4，直到全部證明或按停止） }
+ * 做到一半也會存（最多每 15 秒一次，每張配方做完一定存）：關掉程式再開，按「開始製卡」從沒做的題目接著做。
+ * 舊版做的結果（只有候選卡、沒有每題紀錄）照樣有效：已證明的直接沿用，沒證明的重解；候選卡只會往後加，不會被刪掉或換掉（編組卡片靠它的位置）。 */
+async function runCraft(opts) {
+  opts = opts || {};
   if (crafting) return;
   if (running) { toast('請先停止目前的求解', 'bad'); return; }
   if (!state.stacks.length) { toast('還沒有粒子庫存，請到「粒子」分頁加入', 'bad'); return; }
+  const fine = craftOpts().fine !== false;
   const jobs = [];
   for (const e of recipeList()) {
-    if (craftOpts().skip[e.name] || !levelOk(e.r)) continue;
-    const plan = craftPlan(e.r, e.name); if (!plan || craftedOf(e.name, e.r, plan.info)) continue;
-    jobs.push({ e, plan, sig: craftSig(e.r, e.name, plan.info) });
+    if (opts.only ? e.name !== opts.only : craftOpts().skip[e.name]) continue;
+    if (!levelOk(e.r)) continue;
+    const plan = craftPlan(e.r, e.name); if (!plan) continue;
+    const sig = craftSig(e.r, e.name, plan.info), d = craftOpts().done[e.name];
+    if (!opts.more && !opts.only && d && d.sig === sig && CraftFlow.isComplete(d, fine)) continue; // 做完了
+    jobs.push({ e, plan, sig });
   }
   if (!jobs.length) {
     if (!recipeList().some((e) => levelOk(e.r))) toast('沒有等級 ≥ ' + minLevelOf() + ' 的配方。請在下面清單填各配方的等級，或把「只做等級 ≥」調低', 'bad', 7000);
-    else toast('勾選的配方都做過了（或缺區域數值）。要重做請先按「清除製卡結果」', 'good', 5000);
+    else toast(opts.more ? '勾選的配方裡沒有能製卡的（或缺區域數值）' : '勾選的配方都做完了（或缺區域數值）。要把沒證明最佳的做法加長時間重解，按「接著找最佳」；要整張重做，按那張的「重做」', 'good', 7000);
     return;
   }
+  const base = Math.max(1, +craftOpts().time || 5) * 1000;
+  // 接著找最佳：這一輪已知要重解的題目（沒證明的）× 每題時限＝最壞要多久（還沒掃過的攻防取捨題另外算，事先不知道有幾題）
+  const pendingOf = () => jobs.reduce((a, job) => { const d = craftOpts().done[job.e.name]; return a + (d && d.sig === job.sig ? CraftFlow.stats(d).timeout : 0); }, 0);
+  if (opts.more) {
+    const n = pendingOf(), worst = n * base;
+    if (worst > 2 * 3600000 && !confirm('「接著找最佳」第一輪：要重解約 ' + n + ' 種沒證明最佳的做法，每種最多 ' + fmtDur(base) + '，最壞要 ' + fmtDur(worst) + '（實際通常快很多；之後每輪時限 ×4）。\n中途可以隨時按停止，做完的都會保留。要開始嗎？')) return;
+  }
   crafting = true; craftCancel = false; running = true; cancelled = false; stopDeckCalc(); setCraftUI();
-  let solves = 0; const t0 = Date.now(), per = Math.max(1, +craftOpts().time || 5) * 1000;
+  const par = craftPar();
+  craftThreads = par > 1 && NATIVE ? Math.max(1, Math.floor(NATIVE.cores / par)) : 0;
+  const t0 = Date.now();
+  let solves = 0, lastSave = Date.now(), lastPaint = Date.now(), T = base, round = 0, allProved = false, roundInfo = '';
+  const persist = (force) => {
+    if (force || Date.now() - lastSave > 15000) { save(); lastSave = Date.now(); }
+    if (force || Date.now() - lastPaint > 3000) { renderCraftList(); lastPaint = Date.now(); }
+  };
   try {
-    for (let j = 0; j < jobs.length; j++) {
-      const job = jobs[j], plan = job.plan, cands = [];
-      for (const color of plan.colors) {
-        for (const goal of Object.keys(CRAFT_GOALS)) {
-          const solved = [], dead = []; // 解過的門檻（順便達到什麼）、解不出來的門檻
-          for (const q of plan.points) {
-            if (craftCancel) break;
-            if (solved.some((x) => le3(x.q, q) && le3(q, x.got)) || dead.some((d) => le3(d, q))) continue;
-            const v = { color, goal, want: color !== plan.info.main ? color : -1, slots: q[0], rl: q[1], rr: q[2] };
-            $('#craftProgress').textContent = '製卡中：第 ' + (j + 1) + ' / ' + jobs.length + ' 張「' + job.e.name + '」（' + (color >= 0 ? CNAME[color] + '・' : '') + CRAFT_GOALS[goal] +
-              (plan.info.real ? '・特性格 ' + q[0] + ' 左 ' + q[1] + ' 右 ' + q[2] : '') + '）　已解 ' + solves + ' 次・' + Math.round((Date.now() - t0) / 1000) + ' 秒';
-            const prob = craftProblem(job.e.r, v);
-            if (!prob.zones.length || !prob.stacks.some((s) => s.effs.length)) { dead.push(q); continue; }
-            const run = { prob, S: null, r: null };
-            let res;
-            try { res = await solveBest(prob, per, { progress: () => {}, improve: () => {} }, run, () => craftCancel, (c) => { curCancel = c; }); } catch (err) { console.error(err); dead.push(q); continue; }
-            curCancel = null; solves++;
-            const r = res.r;
-            if (!r || !r.pieces || !r.pieces.length) { dead.push(q); continue; }
-            const sc = scoreOf(run, r.pieces), tt = traitTotals(prob, sc.completeZones);
-            const got = [Math.min(3, tt.slot), Math.min(4, tt.rl), Math.min(4, tt.rr)];
-            solved.push({ q, got });
-            if (sc.finalAtk <= 0 || sc.finalDef <= 0) continue; // 遊戲要求攻防都大於 0 才能製作
-            const atk = Math.round(sc.finalAtk), def = Math.round(sc.finalDef);
-            if (cands.some((c) => c.color === color && c.atk === atk && c.def === def && c.slots === got[0] && c.rl === got[1] && c.rr === got[2])) continue;
-            cands.push({
-              color, goal, v, atk, def, slots: got[0], rl: got[1], rr: got[2], status: res.status,
-              pieces: r.pieces.map((p) => ({ color: p.color, size: p.size, eff: p.eff, stack: p.stack, names: p.names, qr: p.qr.map((c) => [c[0], c[1]]) })),
-            });
-          }
-        }
+    for (;;) {
+      let unproved = 0;
+      if (opts.more) { const n = pendingOf(); roundInfo = '　這一輪約 ' + n + ' 種沒證明的要重解（最壞 ' + fmtDur(n * T) + (fine ? '，攻防取捨還沒掃的另外算' : '') + '）'; }
+      for (let j = 0; j < jobs.length && !craftCancel; j++) {
+        const job = jobs[j], plan = job.plan, name = job.e.name;
+        let done = craftOpts().done[name];
+        if (!done || done.sig !== job.sig) done = craftOpts().done[name] = CraftFlow.newDone(job.sig); // 沒做過，或配方／庫存改過（舊結果本來就作廢了）
+        done.partial = true;
+        // 取捨線掃描要的：懲罰上限、可能的基礎攻擊
+        const base0 = craftProblem(job.e.r, { color: plan.info.main, goal: 'def', want: -1, slots: 0, rl: 0, rr: 0 });
+        let cap = 3; try { cap = Solver.prepare(base0).cap || 3; } catch (err) { /* 用預設 */ }
+        const sums = CraftFlow.atkSums(base0.zones);
+        const head = () => (opts.more ? '接著找最佳 第 ' + (round + 1) + ' 輪（每種做法最多 ' + Math.round(T / 1000) + ' 秒）：' : '製卡中：') + '第 ' + (j + 1) + ' / ' + jobs.length + ' 張「' + name + '」';
+        const r = await CraftFlow.runRecipe({
+          plan, done, T, fine, cap, sums, par, lowerBound: craftOpts().lb !== false, isCancelled: () => craftCancel,
+          solve: (v, lim, lb) => {
+            $('#craftProgress').textContent = head() + '（' + (v.color >= 0 ? CNAME[v.color] + '・' : '') + craftGoalText(v, v.minA !== undefined ? 'front' : v.goal) +
+              (plan.info.real ? '・特性格 ' + v.slots + ' 左 ' + v.rl + ' 右 ' + v.rr : '') + '）　已解 ' + solves + ' 次・' + fmtDur(Date.now() - t0) + roundInfo;
+            return craftSolve(job.e.r, v, lim, lb);
+          },
+          onTask: () => { solves++; persist(false); },
+        });
+        if (!r.cancelled) { delete done.partial; done.lim = Math.max(done.lim || 0, T); if (fine) done.fine = true; }
+        unproved += CraftFlow.stats(done).timeout;
+        persist(true);
       }
-      if (craftCancel) break;
-      craftOpts().done[job.e.name] = { sig: job.sig, cands, t: Date.now() };
-      save(); renderCraftList();
+      if (craftCancel || !opts.more) break;
+      if (!unproved) { allProved = true; break; }
+      round++; T *= 4;
+      if (T > 3600000) break; // 一種做法最多給一小時
     }
   } finally {
-    crafting = false; running = false; curCancel = null; setCraftUI();
-    $('#craftProgress').textContent = (craftCancel ? '已停止（做完的有保留）。' : '製卡完成：解了 ' + solves + ' 次，花了 ' + Math.round((Date.now() - t0) / 1000) + ' 秒。');
+    crafting = false; running = false; curCancel = null; craftThreads = 0; craftCancels.clear(); setCraftUI(); save();
+    const sec = Math.round((Date.now() - t0) / 1000);
+    $('#craftProgress').textContent = craftCancel ? '已停止：做完的都存好了，下次按「開始製卡」或「接著找最佳」會接著做（這次解了 ' + solves + ' 次、' + sec + ' 秒）。'
+      : (opts.more ? (allProved ? '接著找最佳：勾選的配方全部證明最佳了。' : '接著找最佳：做到每種做法最多 ' + Math.round(T / 1000) + ' 秒，還有沒證明的。') : '製卡完成。') + '這次解了 ' + solves + ' 次、花了 ' + sec + ' 秒。';
     renderCraftList(); deckChanged();
   }
 }
-function setCraftUI() { $('#btnCraftRun').disabled = crafting; $('#btnCraftStop').disabled = !crafting; $('#btnRun').disabled = crafting; $('#btnCompare').disabled = crafting; }
+function setCraftUI() {
+  $('#btnCraftRun').disabled = crafting; $('#btnCraftMore').disabled = crafting; $('#btnCraftStop').disabled = !crafting; $('#btnRun').disabled = crafting; $('#btnCompare').disabled = crafting;
+  document.querySelectorAll('#craftList .craft-act button').forEach((b) => { b.disabled = crafting; });
+}
 // 把某張做好的卡的擺法叫到主畫面看
 function viewCraft(ref) {
   const done = craftOpts().done[ref.name], c = done && done.cands[ref.k];
@@ -2469,7 +2568,7 @@ function viewCraft(ref) {
   if (!applyMap(entry.r, ref.name)) return;
   const S = Solver.prepare(prob);
   const pieces = c.pieces.map((p) => Object.assign({}, p, { cells: p.qr.map((x) => S.idx.get(x[0] + ',' + x[1])) }));
-  const run = { id: ++runSeq, goal: c.v.goal, label: '自動製卡（' + (c.color >= 0 ? CNAME[c.color] + '・' : '') + CRAFT_GOALS[c.goal] + '）', prob, sig: boardSig(), status: c.status, r: null, S, ms: 0 };
+  const run = { id: ++runSeq, goal: c.v.goal, label: '自動製卡（' + (c.color >= 0 ? CNAME[c.color] + '・' : '') + craftGoalText(c.v, c.goal) + '）', prob, sig: boardSig(), status: c.status, r: null, S, ms: 0 };
   const score = scoreOf(run, pieces); run.r = { pieces, score, value: score.value };
   run.craftKey = ref.name + '|' + done.sig + '|' + ref.k;
   const old = runs.findIndex((x) => x.craftKey === run.craftKey); if (old >= 0) runs.splice(old, 1); // 同一張重複看，不要一直新增
@@ -2500,7 +2599,14 @@ function renderCraftList() {
       if (!lvOk) res.textContent = hasLevel(r) ? '等級低於 ' + minLevelOf() + '，不做' : '沒填等級，不做';
       else if (done) {
         const best = done.cands.length ? done.cands.reduce((a, c) => (c.atk + c.def > a.atk + a.def ? c : a)) : null;
+        const sx = CraftFlow.stats(done), fine = craftOpts().fine !== false;
         res.textContent = best ? '已製 ' + pruneCands(done.cands).length + ' 種・最高 攻 ' + fmtNum(best.atk * craftMult()) + '／防 ' + fmtNum(best.def * craftMult()) : '做不出來（粒子或粒子上限放不下）';
+        // 題目狀態：已證明（含證明沒解）／沒證明；舊版做的只知道收進來的卡有沒有證明
+        const tag = h('span', 'craft-st' + (sx.timeout ? ' warn' : ' good'),
+          (sx.partial ? '還沒做完・' : fine && !sx.fine ? '還沒找中間的攻防・' : '') + (sx.old ? '舊版結果：' : '') + '✓ ' + (sx.proved + sx.none) + (sx.timeout ? '・⏱ 沒證明 ' + sx.timeout : '・全部證明'));
+        tag.title = (sx.old ? '舊版（沒有逐題紀錄）只知道收進來的 ' + sx.tasks + ' 種做法裡有幾種證明最佳；按「開始製卡」或「接著找最佳」會沿用已證明的、重解其餘的。'
+          : '解過 ' + sx.tasks + ' 種做法：已證明最佳 ' + sx.proved + '、證明做不出來 ' + sx.none + '、時間到沒證明 ' + sx.timeout + '（按「接著找最佳」會加長時間重解）。') + (sx.partial ? '\n這張還沒做完：按「開始製卡」或這列的「做這張」會從沒做的題目接著做。' : '');
+        res.appendChild(document.createElement('br')); res.appendChild(tag);
       } else res.textContent = info.craftable ? '尚未製卡' : '';
     };
     paintState(e.r);
@@ -2511,6 +2617,19 @@ function renderCraftList() {
     };
     const fix = h('button', 'ghost craft-fix', '補資料'); fix.title = '開配方庫找這張（載入後到「區域」分頁填數值、轉色、特性格、範圍，改完會自動存回這張）';
     fix.onclick = () => { closeDeck(); Object.assign(libFilter(), libDefault(), { q: name, sort: libFilter().sort }); openLibrary(); };
+    // 單張：接著做（做過的題目沿用）／整張重做（清掉這張的結果）
+    const act = h('span', 'craft-act');
+    if (info.craftable && levelOk(e.r)) {
+      const one = h('button', 'ghost', '做這張'); one.title = '只做這張配方：做過的題目直接沿用，只解還沒做的（勾「細緻攻防取捨」時會補上中間的攻防）'; one.onclick = () => runCraft({ only: name });
+      act.appendChild(one);
+      if (craftOpts().done[name]) {
+        const redo = h('button', 'ghost danger', '重做'); redo.title = '清掉這張的製卡結果，從頭重做';
+        redo.onclick = () => { if (crafting || !confirm('清掉「' + name + '」的製卡結果，從頭重做？\n（推薦編組裡用到這張配方的卡會重新編號；已存的編組如果用到它，要重新推薦）')) return; delete craftOpts().done[name]; save(); runCraft({ only: name }); };
+        act.appendChild(redo);
+      }
+      act.querySelectorAll('button').forEach((b) => { b.disabled = crafting; });
+    }
+    act.prepend(fix);
     const tp = h('span', 'craft-traits');
     const cap = info.craftable ? capacityOf(info) : 0;
     if (cap > 0) {
@@ -2519,16 +2638,17 @@ function renderCraftList() {
       if (list.length) tp.append(h('span', 'muted', '一定要帶：'), picker);
       else { const more = h('button', 'ghost pin', '指定一定要帶的特性'); more.onclick = () => { more.replaceWith(h('span', 'muted', '一定要帶：'), picker); }; tp.append(more); }
     }
-    row.append(on, nm, col, lv, st, res, fix, tp); box.appendChild(row);
+    row.append(on, nm, col, lv, st, res, act, tp); box.appendChild(row);
   });
   renderCraftSummary(rows);
 }
 function renderCraftSummary(rows) {
   const inLv = rows.filter(({ e }) => levelOk(e.r)), ok = inLv.filter(({ info }) => info.craftable), n = (f) => ok.filter(f).length;
   const noLv = minLevelOf() ? rows.filter(({ e }) => !hasLevel(e.r)).length : 0;
-  const nDone = n((x) => x.done), nNoColor = n((x) => x.info.main < 0), nAssume = n((x) => !x.info.real);
-  $('#craftSummary').textContent = rows.length + ' 張配方：' + (minLevelOf() ? '等級 ≥ ' + minLevelOf() + ' 的 ' + inLv.length + ' 張，' : '') + '能製卡 ' + ok.length + ' 張（已製 ' + nDone + '）' +
-    (noLv ? '・' + noLv + ' 張沒填等級（不做）' : '') + (nNoColor ? '・' + nNoColor + ' 張沒填主色' : '') + (nAssume ? '・' + nAssume + ' 張沒填特性格／範圍' : '');
+  const nDone = n((x) => x.done && !x.done.partial), nPart = n((x) => x.done && x.done.partial), nNoColor = n((x) => x.info.main < 0), nAssume = n((x) => !x.info.real);
+  $('#craftSummary').textContent = rows.length + ' 張配方：' + (minLevelOf() ? '等級 ≥ ' + minLevelOf() + ' 的 ' + inLv.length + ' 張，' : '') + '能製卡 ' + ok.length + ' 張（已製 ' + nDone + (nPart ? '、做到一半 ' + nPart : '') + '）' +
+    (noLv ? '・' + noLv + ' 張沒填等級（不做）' : '') + (nNoColor ? '・' + nNoColor + ' 張沒填主色' : '') + (nAssume ? '・' + nAssume + ' 張沒填特性格／範圍' : '') +
+    (storeChars ? '・存檔約 ' + Math.round(storeChars / 10000) + ' 萬字' : '');
 }
 function renderHaveTraits() {
   const box = $('#haveList'); box.innerHTML = '';
@@ -2547,7 +2667,7 @@ function bindCraft() {
   const c = craftOpts(), a = assumeOf();
   $('#ckMinLv').value = minLevelOf(); $('#ckTime').value = c.time; $('#ckMult').value = c.mult; $('#ckMission').checked = !!c.useMission; $('#ckUse').checked = c.use !== false; $('#ckPool').checked = c.pool !== false;
   $('#ckMult').disabled = state.settings.fixEff === false;
-  $('#ckAuto').checked = c.auto !== false; $('#ckDup').checked = !!c.dup; $('#ckSlots').value = a.slots; $('#ckRl').value = a.rl; $('#ckRr').value = a.rr;
+  $('#ckAuto').checked = c.auto !== false; $('#ckDup').checked = !!c.dup; $('#ckFine').checked = c.fine !== false; $('#ckPar').value = craftPar(); $('#ckParBox').hidden = !(NATIVE && NATIVE.desktop); $('#ckSlots').value = a.slots; $('#ckRl').value = a.rl; $('#ckRr').value = a.rr;
   renderHaveTraits();
 }
 $('#ckMinLv').onchange = () => { craftOpts().minLevel = Math.max(0, Math.min(999, Math.floor(+$('#ckMinLv').value) || 0)); $('#ckMinLv').value = minLevelOf(); renderCraftList(); deckChanged(); };
@@ -2557,10 +2677,13 @@ $('#ckMult').onchange = () => { craftOpts().mult = +$('#ckMult').value > 0 ? +$(
 $('#ckMission').onchange = () => { craftOpts().useMission = $('#ckMission').checked; renderCraftList(); deckChanged(); };
 $('#ckAuto').onchange = () => { craftOpts().auto = $('#ckAuto').checked; renderCraftList(); deckChanged(); };
 $('#ckDup').onchange = () => { craftOpts().dup = $('#ckDup').checked; deckChanged(); };
+$('#ckFine').onchange = () => { craftOpts().fine = $('#ckFine').checked; save(); renderCraftList(); };
+$('#ckPar').onchange = () => { craftOpts().par = Math.max(1, Math.min(8, Math.floor(+$('#ckPar').value) || 1)); $('#ckPar').value = craftOpts().par; save(); };
 $('#ckUse').onchange = () => { craftOpts().use = $('#ckUse').checked; deckChanged(); };
 $('#ckPool').onchange = () => { craftOpts().pool = $('#ckPool').checked; deckChanged(); };
-$('#btnCraftRun').onclick = runCraft;
-$('#btnCraftStop').onclick = () => { craftCancel = true; cancelled = true; if (curCancel) curCancel(); };
+$('#btnCraftRun').onclick = () => runCraft();
+$('#btnCraftMore').onclick = () => runCraft({ more: true });
+$('#btnCraftStop').onclick = () => { craftCancel = true; cancelled = true; if (curCancel) curCancel(); for (const c of [...craftCancels]) c(); };
 $('#btnCraftClear').onclick = () => { if (crafting) return; if (!confirm('清除所有自動製卡的結果？（配方資料不受影響）')) return; craftOpts().done = {}; renderCraftList(); deckChanged(); };
 $('#btnCraftAll').onclick = () => { craftOpts().skip = {}; renderCraftList(); deckChanged(); };
 $('#btnCraftNone').onclick = () => { recipeList().forEach((e) => { craftOpts().skip[e.name] = true; }); renderCraftList(); deckChanged(); };

@@ -20,3 +20,6 @@ dist/
 .wrangler/
 release/
 desktop/icon_preview.png
+
+# 每個階段存的穩定版（網頁版、桌面測試版 exe、當時的原始碼 diff），不提交
+snapshots/

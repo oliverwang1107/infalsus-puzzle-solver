@@ -85,7 +85,21 @@ fn start_solve(id: u64, threads: u64, limit: f64, data: &str, children: &Childre
     });
 }
 
-const TITLE: &str = "In Falsus 製卡最佳化";
+/// 測試版：編譯時設 `INFALSUS_FLAVOR=test`。和正式版用不同的存檔資料夾、單一視窗鎖、視窗標題，
+/// 兩個可以同時開，測試版碰不到正式版的存檔（使用者用「匯入檔案」把備份帶進測試版試用）。
+const fn is_test(v: Option<&str>) -> bool {
+    match v {
+        Some(s) => {
+            let b = s.as_bytes();
+            b.len() == 4 && b[0] == b't' && b[1] == b'e' && b[2] == b's' && b[3] == b't'
+        }
+        None => false,
+    }
+}
+const TEST: bool = is_test(option_env!("INFALSUS_FLAVOR"));
+const TITLE: &str = if TEST { "In Falsus 製卡最佳化（測試版）" } else { "In Falsus 製卡最佳化" };
+const DATA_DIR: &str = if TEST { "InFalsusSolver-test" } else { "InFalsusSolver" };
+const MUTEX: &str = if TEST { "Local\\InFalsusSolver-test-single-window" } else { "Local\\InFalsusSolver-single-window" };
 
 /// 只准開一個視窗：兩個視窗共用同一份存檔，各自把整份狀態寫回去，後存的會蓋掉先存的。
 #[cfg(windows)]
@@ -118,8 +132,8 @@ mod single {
 
     /// 回傳＝這次要照常開啟。已經開著就把那個視窗叫到前面、回傳 false。
     /// 鎖是一個具名 mutex，拿到的 handle 故意不關：程式結束（含當掉）時系統自己收走。
-    pub fn claim(title: &str) -> bool {
-        let name = wide("Local\\InFalsusSolver-single-window");
+    pub fn claim(title: &str, mutex: &str) -> bool {
+        let name = wide(mutex);
         let title_w = wide(title);
         let start = Instant::now();
         loop {
@@ -155,26 +169,30 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     // 求解子行程要在單一視窗檢查之前分出去（它就是自己再開一次）
     if args.len() >= 5 && args[1] == "--solve" { solve_mode(&args); }
+    // 測試版可以用環境變數 INFALSUS_DATA_DIR 把存檔放到別的資料夾（量測、自動化測試用；正式版不認這個變數）。
+    // 這種「量測用」的視窗標題另外標出來，也不搶單一視窗鎖（使用者同時開測試版也不會被它擋住）
+    let override_dir = if TEST { std::env::var_os("INFALSUS_DATA_DIR").map(std::path::PathBuf::from) } else { None };
+    let title = if override_dir.is_some() { format!("{}・量測用", TITLE) } else { TITLE.to_string() };
     #[cfg(windows)]
-    if !single::claim(TITLE) { return; }
+    if override_dir.is_none() && !single::claim(TITLE, MUTEX) { return; }
 
     let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
     let event_loop = EventLoopBuilder::<Ev>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let window = WindowBuilder::new()
-        .with_title(TITLE)
+        .with_title(&title)
         .with_window_icon(Icon::from_rgba(include_bytes!("../icon_64.rgba").to_vec(), 64, 64).ok())
         .with_inner_size(LogicalSize::new(1400.0, 900.0))
         .build(&event_loop)
         .expect("建立視窗失敗");
 
-    let data_dir = std::env::var_os("LOCALAPPDATA").map(|p| std::path::PathBuf::from(p).join("InFalsusSolver"));
+    let data_dir = override_dir.or_else(|| std::env::var_os("LOCALAPPDATA").map(|p| std::path::PathBuf::from(p).join(DATA_DIR)));
     let mut ctx = WebContext::new(data_dir);
     let children: Children = Arc::new(Mutex::new(HashMap::new()));
     let ipc_children = children.clone();
     let ipc_proxy = proxy.clone();
 
-    let init = format!("window.__DESKTOP={{cores:{}}};", cores);
+    let init = format!("window.__DESKTOP={{cores:{},test:{}}};", cores, TEST);
     let webview = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_initialization_script(&init)
         .with_custom_protocol("app".into(), |_id, _req| {

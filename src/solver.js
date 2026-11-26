@@ -245,6 +245,9 @@
       st, cap, limit: st.limit, allowOverlap: !!st.allowOverlap, allowOutside, maxPieces, cells, NB, N, W, idx, nbCell,
       zones, M, PL, byStack, coverBy, maxSize, effMax, order, nbOf, mk, multOf, multArr, mustIdx, mustMissing, WD, WO, WV, WU, WA, gw,
       minA, minD, capA, capD, baseUnreach,
+      // 已知的下界（settings.lowerBound，內部分數）：搜尋只找比它好的，用來從一開始就剪枝。沒給＝0，行為和以前一樣。
+      // 給的時候呼叫端要保證有一個符合條件、分數 ≥ 它的擺法存在（自動製卡用「條件更寬的題目已知的解」），否則可能回報沒有解
+      lb: Math.max(0, +st.lowerBound || 0),
     };
   }
 
@@ -549,7 +552,7 @@
     const timeLimit = opts.timeLimitMs || 60000;
     // opts.split = { k, m }：把搜尋空間分成 m 份，這次只搜第 k 份（0 起算）；m 份各跑一次再取最好的，結果和不分割一樣
     const splitM = opts.split && opts.split.m > 1 ? opts.split.m | 0 : 1, splitK = splitM > 1 ? opts.split.k | 0 : 0;
-    let nodes = 0, stop = false, bestVal = 0, best = null, lastProg = t0;
+    let nodes = 0, stop = false, bestVal = S.lb || 0, best = null, lastProg = t0;
     // 「區域組合」搜尋的節點額度：一個組合用完額度就先擱著（bail），換下一個；見 runPlan
     let bail = false, nodeLimit = Infinity, inPlan = false;
     const stats = { leaves: 0, tiles: 0, extrasCalls: 0, extrasCands: 0, pruneZone: 0, pruneTile: 0 };
