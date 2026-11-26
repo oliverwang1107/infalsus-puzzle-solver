@@ -350,5 +350,68 @@ check('沒給 opts.auto 時，auto 卡照原本的特性算（行為不變）', 
   near(a.best.lost, b.best.lost, 1e-9);
 });
 
+/* ---------------------------------------------------------------- 儲存的編組 */
+const oppTeam = (id, name, atk, level) => ({ id, name, level: level || 0, opp: D.normOpp([{ color: Y, atk, def: 500, traits: ['突入攻擊 III'] }]), t: 1 });
+
+check('對手整組：缺欄位補齊、缺 id／重複 id 補新的（資料不丟）、多的欄位保留', () => {
+  const list = D.normOppTeams([{ name: '甲', opp: [{ atk: 900 }] }, { id: 'x', name: '', level: '5', opp: [], note: 'n' }, { id: 'x', name: '丙', opp: [] }, null]);
+  assert.strictEqual(list.length, 3);
+  assert.strictEqual(new Set(list.map((t) => t.id)).size, 3);
+  assert.strictEqual(list[0].opp.length, 5); assert.deepStrictEqual(list[0].opp[0], { color: -1, atk: 900, def: '', rl: 0, rr: 0, traits: [] });
+  assert.strictEqual(list[1].name, '未命名'); assert.strictEqual(list[1].level, 5); assert.strictEqual(list[1].note, 'n');
+});
+
+check('對手同名特性照存（遊戲裡看過同一張兩個同名的）；空不空、一不一樣的判斷', () => {
+  const o = D.normOpp([{ traits: ['突入攻擊 III', '突入攻擊 III'] }]);
+  assert.deepStrictEqual(o[0].traits, ['突入攻擊 III', '突入攻擊 III']);
+  assert.ok(!D.oppEmpty(o)); assert.ok(D.oppEmpty([])); assert.ok(!D.oppEmpty([{ color: 0 }]));
+  assert.strictEqual(D.oppSig(5, o), D.oppSig('5', JSON.parse(JSON.stringify(o))));
+  assert.notStrictEqual(D.oppSig(5, o), D.oppSig(6, o));
+});
+
+check('存推薦：卡片脫鉤、只留做成的顏色；存起來的編組模擬結果和推薦完全一樣', () => {
+  const foe = foeOf([{ color: Y, atk: 7300, def: 2700, rl: 1, rr: 1, traits: ['餘波攻擊 III'] }, { color: G, atk: 6800, def: 3400, traits: ['外圍增強 III'] }]);
+  const pool = [card({ id: 'a', name: 'a', colors: [B, P], atk: 9000, def: 3000, rl: 1, traits: ['集中強化 III'], craft: { name: 'a', k: 0, sig: 's' } }), card({ id: 'b', name: 'b', colors: [R], atk: 4000, def: 9000, rr: 2, traits: ['精神強化 III'] })];
+  const o = { catalog, level: 5, brk: 5 };
+  const best = D.optimize(pool, foe, o).best;
+  const slots = best.slots.map((sl) => D.snapshotCard(sl.card, sl.color));
+  const again = D.simulate(D.teamPicks(JSON.parse(JSON.stringify(slots))), foe, o);
+  near(again.lost, best.lost, 1e-6); near(again.hp, best.hp, 1e-6); near(again.baseAtk, best.baseAtk, 1e-6);
+  const a = slots.find((c) => c && c.name === 'a');
+  assert.strictEqual(a.colors.length, 1); assert.deepStrictEqual(a.craft, pool[0].craft);
+  pool[0].traits.push('開幕攻擊'); pool[0].craft.sig = 'changed';
+  assert.deepStrictEqual(a.traits, ['集中強化 III']); assert.strictEqual(a.craft.sig, 's');
+  assert.strictEqual(D.normMyTeams([{ id: 'm', name: 'x', slots: [slots[0]] }])[0].slots.length, 5);
+});
+
+check('在製卡結果裡找回同一張：名次變了照樣找得到，內容不同就算作廢', () => {
+  const c = (atk, rl) => ({ color: 0, atk, def: 10, slots: 2, rl, rr: 0 });
+  const ref = Object.assign({ name: 'r', k: 1, sig: 's' }, c(200, 1));
+  assert.strictEqual(D.findCraft([c(100, 1), c(200, 1)], ref), 1);
+  assert.strictEqual(D.findCraft([c(200, 1), c(100, 1)], ref), 0);
+  assert.strictEqual(D.findCraft([c(200, 0), c(100, 1)], ref), -1);
+  assert.strictEqual(D.findCraft(undefined, ref), -1);
+});
+
+check('匯入合併：現有的一組都不丟；同 id 改過的兩份都留；舊備份檔（沒有編組）不影響現有的', () => {
+  const cur = { oppTeams: [oppTeam('o1', '甲', 900), oppTeam('o2', '乙', 800)], myTeams: [{ id: 'm1', name: 'A', slots: [] }], oppBak: { o1: { level: 0, opp: [] } }, trash: [{ kind: 'opp', team: oppTeam('z', 'z', 1) }], myId: 'm1' };
+  const old = D.mergeDeck(cur, { opp: [], level: 3 });
+  assert.deepStrictEqual(old.oppTeams.map((t) => t.name), ['甲', '乙']); assert.strictEqual(old.myTeams.length, 1); assert.strictEqual(old.level, 3);
+  assert.strictEqual(old.oppId, ''); assert.strictEqual(old.trash.length, 1); assert.deepStrictEqual(old.oppBak, cur.oppBak);
+  const inc = { oppTeams: [oppTeam('o1', '甲', 111), oppTeam('o2', '乙', 800), oppTeam('o9', '乙', 5)], opp: [], oppId: 'o1', myVs: 'o9' };
+  const m = D.mergeDeck(cur, inc);
+  assert.strictEqual(m.oppTeams.length, 4);
+  assert.strictEqual(m.oppTeams.find((t) => t.id === 'o1').opp[0].atk, 900, '現有的被匯入檔蓋掉了');
+  const imported = m.oppTeams.find((t) => t.id === m.oppId);
+  assert.strictEqual(imported.opp[0].atk, 111); assert.notStrictEqual(imported.id, 'o1'); assert.strictEqual(imported.name, '甲（匯入）');
+  assert.strictEqual(m.oppTeams.find((t) => t.id === m.myVs).name, '乙 (2)');
+  assert.strictEqual(new Set(m.oppTeams.map((t) => t.name)).size, 4);
+  // 只帶編組的檔案（沒有對手、卡池）：其他的照現在的
+  const part = D.mergeDeck({ opp: [1], pool: [2], level: 7, oppTeams: [], myTeams: [], oppId: 'k' }, { myTeams: [{ id: 'm5', name: 'B', slots: [] }] });
+  assert.deepStrictEqual([part.opp, part.pool, part.level, part.oppId, part.myTeams.length], [[1], [2], 7, 'k', 1]);
+  // 同一份再匯入一次不會一直變多
+  assert.strictEqual(D.mergeDeck(m, inc).oppTeams.length, 4);
+});
+
 console.log('\n' + pass + ' 通過, ' + fail + ' 失敗');
 process.exit(fail ? 1 : 0);

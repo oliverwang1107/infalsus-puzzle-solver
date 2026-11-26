@@ -144,3 +144,15 @@ Inner Impudence（總攻 +300%，自己防降低 +100%）、Opening Surge 0、Op
 ## 對手卡片上的技能圖示
 圖示形狀可對照上面的類別：斜線＝攻擊類、圓形箭頭＝回復類、向上箭頭＝增強類、方塊圖＝精神強化、X 形＝集中強化（由遊戲清單的圖示得知）。
 左右兩側的小標記顏色與位置代表觸發方式，細節仍需點開確認。
+
+## 儲存的編組（資料格式；批次求解會讀對手清單，欄位可以加，不要改名或改語意）
+- `state.deck.oppTeams = [{ id, name, level, opp: [五格 { color, atk, def, rl, rr, traits }], t }]`
+  `color` 0紅 1黃 2綠 3藍 4紫、-1 未填；`atk`／`def` 是數字或 `''`（沒填）；`traits` 是特性名稱字串或自訂物件 `{ trigger, effect, value, color }`，同一格可以有同名的兩個。
+- `state.deck.myTeams = [{ id, name, slots: [五個卡片或 null], t }]`，卡片 `{ name, recipe, colors: [做成的顏色]（無色＝[]）, atk, def, rl, rr, traits, craft?, slots?, assumed? }`。
+  `atk`／`def` 是卡面數值（已乘製卡倍率、還沒算克制）。模擬：`DeckOpt.simulate(DeckOpt.teamPicks(slots), opp, opts)`。
+  `craft` ＝ `{ name, k, sig, color, atk, def, slots, rl, rr }`：是哪一次製卡的哪一張（這裡的 atk／def 是沒乘倍率的原始值）。
+  「看怎麼擺」要 `sig` 和目前配方的製卡簽章一樣、而且結果裡找得到內容相同的那張（`DeckOpt.findCraft`）。
+- `state.deck.opp`＋`state.deck.level` ＝目前編輯中的對手；`oppId`／`myId` ＝接著哪一組（改了自動存回）；
+  `oppBak`／`myBak`（＋`…BakLive`）＝復原修改用；`myVs` ＝「我的編組」拿誰模擬（`''` 跟著目前的、`'*tpl'` 範本）；`trash` ＝最近刪除。
+- 讀舊存檔或外部資料用 `DeckOpt.normOppTeams`／`normMyTeams`（缺的補齊、不丟資料）；接著的那組和目前內容對不上時斷開（不覆蓋）。
+  匯入全部資料用 `DeckOpt.mergeDeck`（儲存的編組合併，不整包取代）。

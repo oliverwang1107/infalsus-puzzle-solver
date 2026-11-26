@@ -451,5 +451,97 @@
     return Object.assign({}, extra, { best: b, feasible: !!b && b.hp > 0 && b.hpPct >= minHpPct - 1e-9, front, detail, raw: { best, front, extra } });
   }
 
-  return { BEATS, ADV, EMPTY, SLOTS: N, advantage, difficulty, window5, resolveTraits, simulate, optimize, finish, rankOf, traitBase };
+  /* ---------------------------------------------------------------- 儲存的編組（資料處理；介面在 app.template.html）
+   * 對手整組：{ id, name, level, opp: [五格 { color, atk, def, rl, rr, traits }], t }
+   * 自己的編組：{ id, name, slots: [五個卡片或 null], t }，卡片 { name, recipe, colors: [做成的顏色], atk, def, rl, rr, traits, craft?, slots?, assumed? }
+   * 批次求解也會讀對手清單：欄位可以加，不要改名或改語意。 */
+  const copy = (v) => JSON.parse(JSON.stringify(v));
+  let idSeq = 0;
+  const newId = (prefix) => prefix + Date.now().toString(36) + (idSeq++).toString(36) + Math.random().toString(36).slice(2, 6);
+  const normOpp = (list) => [0, 1, 2, 3, 4].map((i) => {
+    const x = Object.assign({ color: -1, atk: '', def: '', rl: 0, rr: 0 }, (Array.isArray(list) && list[i]) || {});
+    x.traits = Array.isArray(x.traits) ? x.traits.slice() : [];
+    return x;
+  });
+  const oppEmpty = (opp) => normOpp(opp).every((o) => !isColor(o.color) && o.atk === '' && o.def === '' && !o.rl && !o.rr && !o.traits.length);
+  // 兩份對手內容一不一樣（含難度等級）
+  const oppSig = (level, opp) => JSON.stringify([+level || 0, normOpp(opp).map((o) => [o.color, o.atk, o.def, o.rl | 0, o.rr | 0, o.traits])]);
+  function normTeams(list, prefix, fix) {
+    const seen = new Set();
+    return (Array.isArray(list) ? list : []).filter((t) => t && typeof t === 'object').map((t) => {
+      const x = Object.assign({ name: '', t: 0 }, t);
+      if (!x.id || seen.has(x.id)) x.id = newId(prefix); // 缺 id 或重複：補一個，資料不丟
+      seen.add(x.id); x.name = String(x.name || '').trim() || '未命名';
+      return fix(x);
+    });
+  }
+  const normOppTeams = (list) => normTeams(list, 'o', (x) => { x.level = +x.level || 0; x.opp = normOpp(x.opp); return x; });
+  function normTeamCard(c) {
+    if (!c || typeof c !== 'object') return null;
+    const x = Object.assign({ name: '', recipe: '', atk: 0, def: 0 }, c);
+    x.colors = (Array.isArray(x.colors) ? x.colors : []).filter(isColor);
+    x.traits = Array.isArray(x.traits) ? x.traits.slice() : [];
+    x.atk = num(x.atk); x.def = num(x.def); x.rl = x.rl | 0; x.rr = x.rr | 0;
+    return x;
+  }
+  const normSlots = (list) => [0, 1, 2, 3, 4].map((i) => normTeamCard(Array.isArray(list) ? list[i] : null));
+  const normMyTeams = (list) => normTeams(list, 'm', (x) => { x.slots = normSlots(x.slots); return x; });
+  // 推薦裡的一張卡（或任何候選卡）→ 存進編組的內容：只留看得到、模擬用得到的欄位，和原本的卡脫鉤
+  function snapshotCard(card, color) {
+    if (!card) return null;
+    const x = { name: card.name || '', recipe: card.recipe || '', colors: isColor(color) ? [color] : [], atk: num(card.atk), def: num(card.def), rl: card.rl | 0, rr: card.rr | 0, traits: copy(card.traits || []) };
+    if (card.craft) x.craft = copy(card.craft);
+    if (card.assumed) x.assumed = true;
+    if (card.slots !== undefined && card.slots !== '') x.slots = card.slots;
+    return x;
+  }
+  const teamPicks = (slots) => normSlots(slots).map((c) => (c ? { card: c, color: c.colors.length ? c.colors[0] : -1 } : null));
+  // 在製卡結果裡找回同一張（名次可能變了，比內容）。回傳第幾個，找不到 -1
+  function findCraft(cands, ref) {
+    if (!Array.isArray(cands) || !ref) return -1;
+    const same = (c) => !!c && ['color', 'atk', 'def', 'slots', 'rl', 'rr'].every((k) => c[k] === ref[k]);
+    return same(cands[ref.k]) ? ref.k : cands.findIndex(same);
+  }
+  function uniqueName(list, base, exceptId) {
+    const used = new Set(list.filter((t) => t.id !== exceptId).map((t) => t.name));
+    let name = base;
+    for (let k = 2; used.has(name); k++) name = base + ' (' + k + ')';
+    return name;
+  }
+  /* 匯入時合併兩份清單：現有的一組都不丟。同 id 同內容＝同一組（名稱照現在的）；同 id 但內容不同＝兩組都留（匯入那份換 id）；
+   * 名稱撞到別組就加編號。同一份檔案匯入兩次不會多出東西。回傳 { list, map: { 匯入檔裡的 id: 合併後的 id } } */
+  function mergeTeams(current, incoming, prefix) {
+    const list = current.slice(), map = {};
+    const body = (t) => JSON.stringify([t.level, t.opp, t.slots]);
+    // 之前匯入時改過名的（「甲（匯入）」「甲 (2)」）也認得出來
+    const sameName = (a, b) => a === b || a.startsWith(b + '（匯入）') || a.startsWith(b + ' (');
+    for (const t of incoming) {
+      const old = list.find((x) => x.id === t.id);
+      const twin = old && body(old) === body(t) ? old : list.find((x) => body(x) === body(t) && sameName(x.name, t.name));
+      if (twin) { map[t.id] = twin.id; continue; }
+      const x = Object.assign({}, t);
+      if (old) x.id = newId(prefix);
+      x.name = uniqueName(list, old && old.name === x.name ? x.name + '（匯入）' : x.name);
+      list.push(x); map[t.id] = x.id;
+    }
+    return { list, map };
+  }
+  // 匯入「全部資料」時的編組部分：匯入檔有的欄位照匯入檔（沒有的照現在的），儲存的編組和現有的合併
+  function mergeDeck(current, incoming) {
+    const out = Object.assign({}, current, incoming);
+    const o = mergeTeams(normOppTeams(current.oppTeams), normOppTeams(incoming.oppTeams), 'o');
+    const m = mergeTeams(normMyTeams(current.myTeams), normMyTeams(incoming.myTeams), 'm');
+    out.oppTeams = o.list; out.myTeams = m.list;
+    out.oppId = 'opp' in incoming ? o.map[incoming.oppId] || '' : current.oppId || '';
+    out.myId = m.map[incoming.myId] || current.myId || '';
+    out.myVs = 'myVs' in incoming ? o.map[incoming.myVs] || (incoming.myVs === '*tpl' ? '*tpl' : '') : current.myVs || '';
+    out.oppBak = current.oppBak || {}; out.myBak = current.myBak || {}; out.trash = current.trash || [];
+    out.oppBakLive = ''; out.myBakLive = '';
+    return out;
+  }
+
+  return {
+    BEATS, ADV, EMPTY, SLOTS: N, advantage, difficulty, window5, resolveTraits, simulate, optimize, finish, rankOf, traitBase,
+    newId, normOpp, oppEmpty, oppSig, normOppTeams, normMyTeams, normSlots, snapshotCard, teamPicks, findCraft, uniqueName, mergeTeams, mergeDeck,
+  };
 });

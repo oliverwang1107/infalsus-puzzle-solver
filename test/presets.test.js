@@ -122,10 +122,13 @@ check('配方顏色與等級、區域轉色、顏色任務條件（行為在瀏�
   for (const s of ['id="cColor"', 'id="cLevel"', 'id="sWantColor"', 'class="ztcbox"', 'function cardColorRow', 'color: state.cardColor, alts: altsOf(', "'wantColor'", 'z.col = tn.col && z.turn && z.color === tn.want', 'id="cAlts"', 'altColors: alts', 'id="mapSort"']) assert.ok(html.includes(s), '缺少 ' + s);
 });
 check('編組推薦：視窗、卡池、紀錄加入卡池、核心程式有內嵌（計算由 test/deck.test.js 驗證，介面在瀏覽器實測過）', () => {
-  for (const s of ['id="deck-src"', 'id="btnDeck"', 'id="deckModal"', 'function renderDeckResult', 'function cardFromLog', '加入卡池', 'colors: cardColorsOf(run)', 'DeckOpt.optimize(', 'function traitPicker', 'id="dkBrk"', 'id="dkMinHp"', 'catalog: TRAIT_MAP']) assert.ok(html.includes(s), '缺少 ' + s);
+  for (const s of ['id="deck-src"', 'id="btnDeck"', 'id="deckPage"', 'id="viewNav"', 'function setView', 'function renderDeckResult', 'function cardFromLog', '加入卡池', 'colors: cardColorsOf(run)', 'DeckOpt.optimize(', 'function traitPicker', 'id="dkBrk"', 'id="dkMinHp"', 'catalog: TRAIT_MAP']) assert.ok(html.includes(s), '缺少 ' + s);
 });
 check('自動製卡：範本對手、製卡清單、看怎麼擺、和求解共用 solveBest（行為在瀏覽器實測過，這裡只擋被誤刪）', () => {
-  for (const s of ['const OPP_TEMPLATE', 'id="btnOppTemplate"', 'id="btnCraftRun"', 'id="craftList"', 'function withRecipe', 'function runCraft', 'function viewCraft', 'async function solveBest', 'await solveBest(prob, per, hooks, run', 'function craftPlan', 'id="ckMult"', 'id="ckAuto"', 'id="haveList"', 'mult: 9', 'DeckOpt.finish(', 'function optimizeAuto', 'id="dkPriority"', "priority: 'hp'", 'function syncRecipe', 'function revertRecipe', 'id="ckMinLv"', 'minLevel: 4', 'const levelOk']) assert.ok(html.includes(s), '缺少 ' + s);
+  for (const s of ['const OPP_TEMPLATE', "load.id = 'btnOppTemplate'", 'id="btnCraftRun"', 'id="craftList"', 'function withRecipe', 'function runCraft', 'function viewCraft', 'async function solveBest', 'await solveBest(prob, per, hooks, run', 'function craftPlan', 'id="ckMult"', 'id="ckAuto"', 'id="haveList"', 'mult: 9', 'DeckOpt.finish(', 'function optimizeAuto', 'id="dkPriority"', "priority: 'hp'", 'function syncRecipe', 'function revertRecipe', 'id="ckMinLv"', 'minLevel: 4', 'const levelOk']) assert.ok(html.includes(s), '缺少 ' + s);
+});
+check('編組儲存：分頁、對手整組、我的編組、可搜尋特性、匯入時合併（行為在瀏覽器實測過，這裡只擋被誤刪）', () => {
+  for (const s of ['id="deckTabs"', 'id="oppBar"', 'id="myBox"', 'function syncOppTeam', 'function saveNewOpp', 'function revertOpp', 'function deleteTeam', 'function renderMine', 'function saveMyFrom', 'function craftIndexOf', 'function openSearchList', 'DeckOpt.mergeDeck(state.deck, o.deck)', 'DeckOpt.normOppTeams(out.oppTeams)']) assert.ok(html.includes(s), '缺少 ' + s);
 });
 check('特性清單有內嵌（編組推薦用）', () => assert.strictEqual(B.traits.traits.length, 50));
 check('任務條件：介面有基礎防禦／攻擊門檻輸入，並傳給求解器', () => {
