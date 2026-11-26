@@ -2375,6 +2375,8 @@ fn build(ints: &[i32], fls: &[f64], time_limit_ms: f64, flags: i32, split_k: i32
         ctop = (0..5 * k1).map(|_| f.f()).collect();
         rbs = (0..n_c).map(|_| f.f()).collect();
     }
+    // 最後：已知的下界（JS 的 S.lb）。搜尋只找比它好的；舊格式沒有這一項就當 0（和以前一樣）
+    let lower_bound = if f.p < f.v.len() { f.f().max(0.0) } else { 0.0 };
     if (flags & 8) != 0 {
         plan_ok = false;
     }
@@ -2499,7 +2501,7 @@ fn build(ints: &[i32], fls: &[f64], time_limit_ms: f64, flags: i32, split_k: i32
         tb: vec![0.0; mp + 2],
         nodes: 0,
         stop: false,
-        best_val: 0.0,
+        best_val: lower_bound,
         best: None,
         t0,
         last_prog: t0,

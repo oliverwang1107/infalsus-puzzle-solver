@@ -68,6 +68,8 @@
       for (let c = 0; c < 5; c++) for (let k = 0; k <= S.maxPieces; k++) F.push(plan.ctop[c][k]);
       for (let i = 0; i < plan.rbs.length; i++) F.push(plan.rbs[i]);
     }
+    // 最後：已知的下界（S.lb；0＝沒有）。Rust 端讀不到（舊格式）就當 0
+    F.push(S.lb || 0);
     return { ints: Int32Array.from(I), floats: Float64Array.from(F) };
   }
 
