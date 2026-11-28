@@ -8,7 +8,7 @@
     "build:wasm": "node wasm/build.js",
     "build:native": "cargo build --release --bin solver_native --manifest-path wasm/Cargo.toml",
     "local": "node build.js && node scripts/local-server.js",
-    "build:desktop": "node build.js && cargo build --release --manifest-path desktop/Cargo.toml && node scripts/copy-desktop.js",
+    "build:desktop": "node build.js && node scripts/build-desktop.js && node scripts/copy-desktop.js",
     "build": "node build.js",
     "test": "node build.js && node test/solver.test.js && node test/wasm.test.js && node test/solver.test.js --wasm && node test/native.test.js && node test/importer.test.js && node test/deck.test.js && node test/deck_boss.test.js && node test/craft.test.js && node test/presets.test.js",
     "bench": "node test/bench.js",

@@ -4,7 +4,9 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const dir = __dirname;
-const r = spawnSync('cargo', ['build', '--release', '--lib', '--target', 'wasm32-unknown-unknown'], { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' });
+// 環境變數會整個取代 .cargo/config.toml 的 rustflags，所以那邊的連結參數這裡要一起帶
+const env = require('../scripts/rust-env')(['-C', 'link-arg=--import-undefined']);
+const r = spawnSync('cargo', ['build', '--release', '--lib', '--target', 'wasm32-unknown-unknown'], { cwd: dir, stdio: 'inherit', env });
 if (r.status !== 0) { console.error('cargo build 失敗（需要 Rust，以及 rustup target add wasm32-unknown-unknown）'); process.exit(r.status || 1); }
 const out = path.join(dir, 'target', 'wasm32-unknown-unknown', 'release', 'infalsus_solver.wasm');
 fs.copyFileSync(out, path.join(dir, 'solver.wasm'));
