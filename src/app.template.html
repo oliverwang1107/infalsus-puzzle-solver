@@ -266,6 +266,9 @@ body.view-deck .main-only,body.view-deck #statusbar,body.view-deck #workspace,bo
 .craftrow .craft-traits{grid-column:2/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .craftrow .craft-traits:empty{display:none}
 .craftrow button{font-size:12px;padding:2px 8px}
+.tchip.bad{border-color:var(--bad);color:var(--bad)}
+.msg.bad{border-color:var(--bad);color:var(--bad)}
+.tag.bad{background:#5a1d20;color:#fff}
 #saveFail{position:fixed;left:0;right:0;top:0;z-index:9999;background:#5a1d20;color:#fff;border-bottom:2px solid var(--bad);padding:8px 14px;font-size:13px;font-weight:600}
 .craftrow .craft-act{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .craftrow .craft-st{font-size:11px}
@@ -390,6 +393,28 @@ body.view-deck .main-only,body.view-deck #statusbar,body.view-deck #workspace,bo
 .verdict.dead{color:#ff6b6b}
 .deck-sub{font-size:12px;color:var(--muted);margin:0 0 6px}
 #deckResult.busy .needfresh{pointer-events:none;opacity:.5}
+/* 舊結果（算完之後條件又改過）：變暗，不能直接存，取捨線也不能切 */
+#deckResult.stale{opacity:.5}
+#deckResult.stale .needfresh,#deckResult.stale .tradeoff{pointer-events:none;opacity:.5}
+/* 還在分輪搜尋：先看得到目前最好的，但等停下來才能存、才能切取捨線 */
+#deckResult.running .needfresh,#deckResult.running .tradeoff{pointer-events:none;opacity:.5}
+.deck-pref{margin:6px 0 0}
+.deck-pref select{max-width:100%}
+.deck-pref details{flex-basis:100%}
+.deck-pref summary{cursor:pointer;color:var(--muted);font-size:12px}
+.deck-total b.dlow{color:var(--text)}
+.deck-total b.dlow.low{color:var(--warn)}
+.deck-total b.dlow.dead{color:#ff6b6b}
+.deck-run{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.deck-run button{min-width:8.5em}
+#deckRunStatus{font-size:13px;color:var(--muted)}
+.deck-run.is-done{border-color:var(--good)}
+.deck-run.is-done #deckRunStatus{color:var(--good)}
+.deck-run.is-stale{border-color:var(--warn)}
+.deck-run.is-stale #deckRunStatus{color:var(--warn)}
+.deck-run-bar{flex-basis:100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.deck-run-bar i{display:block;height:100%;width:0;background:var(--good)}
+.deck-run-bar[hidden]{display:none}
 #deckResult .tradeoff{margin:0 0 8px}
 .deckmore{margin-top:8px;font-size:12px}
 .deckmore summary{cursor:pointer;color:var(--muted)}
@@ -684,8 +709,6 @@ body.view-deck .main-only,body.view-deck #statusbar,body.view-deck #workspace,bo
                 <label title="角色技能：編組裡每多一種卡牌顏色，我方攻防 +這個百分比（截圖驗算是 5）。沒有這個技能就填 0">每種顏色 +%<input type="number" id="dkColorPct" min="0" max="50" step="1"></label>
                 <label title="打歌時打出 BREAK 的比例。BREAK 打不出傷害，而且你受到 5 倍傷害">BREAK %<input type="number" id="dkBrk" min="0" max="100" step="1"></label>
                 <label title="打出 NEAR 的比例。NEAR 你打出的傷害減半">NEAR %<input type="number" id="dkNear" min="0" max="100" step="1"></label>
-                <label title="打贏＝對手扣血滿 100%">優先順序<select id="dkPriority"><option value="hp">打贏後保血（盡量 100%）</option><option value="dmg">扣血越多越好</option></select></label>
-                <label title="剩血低於這個的排法不考慮">剩血至少 %<input type="number" id="dkMinHp" min="0" max="100" step="5"></label>
                 <label title="同一階段有好幾個加成時怎麼合併。遊戲裡的算法還沒確認">多個加成<select id="dkStack"><option value="add">加算（+66% 和 +53% → ×2.19）</option><option value="mul">乘算（→ ×2.54）</option></select></label>
                 <label title="兩張同一配方做的卡不能一起放（攻略的說法，我沒在遊戲裡確認過）"><input type="checkbox" id="dkUnique">同一配方只放一張</label>
               </div>
@@ -695,6 +718,31 @@ body.view-deck .main-only,body.view-deck #statusbar,body.view-deck #workspace,bo
         </div>
         <div class="deck-sec">
           <div class="cands" id="deckCands"></div>
+          <div class="deck-opts deck-pref" id="deckPref">
+            <label title="一次幫你設好下面幾個保險參數；改了任何一個就變成「自訂」">保險程度<select id="dkSafety">
+              <option value="normal">一般：打贏後結束血量越多越好</option>
+              <option value="safer">保險：中途不低於 30%、對手傷害多算 15%</option>
+              <option value="safest">很保險：中途不低於 50%、對手傷害多算 30%</option>
+              <option value="custom">自訂</option>
+            </select></label>
+            <label title="限時搜尋：時間越長越有機會找到更好的組合。超過 4 秒會分好幾輪，每輪更新目前最好的，隨時可以停止並保留">搜尋時間<select id="dkSec">
+              <option value="4">4 秒</option><option value="15">15 秒</option><option value="60">1 分鐘</option><option value="180">3 分鐘</option><option value="600">10 分鐘</option>
+            </select></label>
+            <details id="prefMore"><summary>細部參數</summary>
+              <div class="deck-opts">
+                <label title="打贏＝對手扣血滿 100%。「戰鬥中最低血量」看的是整場血最少的那一刻，比結束時剩多少更能反映會不會中途倒下">打贏後比什麼<select id="dkPriority"><option value="hp">結束時剩血</option><option value="safe">戰鬥中最低血量（最保險）</option><option value="dmg">不管血，扣血越多越好</option></select></label>
+                <label title="整場任何一刻血量低於這個的排法不考慮">戰鬥中血量至少 %<input type="number" id="dkMinLow" min="0" max="100" step="5"></label>
+                <label title="打完時剩血低於這個的排法不考慮">結束時剩血至少 %<input type="number" id="dkMinHp" min="0" max="100" step="5"></label>
+                <label title="安全餘裕：把對手打你的傷害（音符和特性）都多算這麼多，用來抵銷卡片攻防是估算值、打歌失誤、規則誤差">對手傷害多算 %<input type="number" id="dkFoeExtra" min="0" max="300" step="5"></label>
+              </div>
+              <p class="hint">打歌常漏的話，另外把上面「戰鬥條件」裡的 BREAK % 調高（打出 BREAK 時你受到 5 倍傷害）。</p>
+            </details>
+          </div>
+          <div class="deck-run" id="deckRun">
+            <button id="btnDeckRun" class="primary">▶ 開始推薦</button>
+            <span id="deckRunStatus" role="status" aria-live="polite"></span>
+            <span class="deck-run-bar" id="deckRunBar" hidden><i></i></span>
+          </div>
           <div id="deckResult"></div>
         </div>
       </div>
@@ -760,6 +808,7 @@ body.view-deck .main-only,body.view-deck #statusbar,body.view-deck #workspace,bo
 
 <button id="fabRun" class="primary" title="開始求解">▶ 求解</button>
 <div id="toast" hidden></div>
+<!--native-save-->
 
 <script id="solver-src">/*__SOLVER__*/</script>
 <script id="wasm-glue-src">/*__SOLVER_WASM__*/</script>
@@ -823,7 +872,7 @@ function defaultState() {
   };
 }
 // 編組推薦的資料：對手五張、卡池與條件
-function defaultDeck() { return { opp: [0, 1, 2, 3, 4].map(() => ({ color: -1, atk: '', def: '', rl: 0, rr: 0, traits: [] })), level: 0, colorPct: 5, near: 0, brk: 5, minHp: 0, stack: 'add', priority: 'hp', unique: true, pool: [], craft: defaultCraft(),
+function defaultDeck() { return { opp: [0, 1, 2, 3, 4].map(() => ({ color: -1, atk: '', def: '', rl: 0, rr: 0, traits: [] })), level: 0, colorPct: 5, near: 0, brk: 5, minHp: 0, minLow: 0, foeExtra: 0, searchSec: 4, stack: 'add', priority: 'hp', unique: true, pool: [], craft: defaultCraft(),
   // 存起來的整組對手／自己的編組。oppId／myId＝目前接著哪一組（改了自動存回）；*Bak＝復原修改用；myVs＝「我的編組」拿誰模擬；trash＝最近刪除
   oppTeams: [], oppId: '', oppBak: {}, oppBakLive: '', myTeams: [], myId: '', myBak: {}, myBakLive: '', myVs: '', trash: [] }; }
 function defaultCraft() { return { time: 5, minLevel: 4, mult: 9, fine: true, auto: true, assume: { slots: 3, rl: 1, rr: 1 }, have: {}, dup: false, useMission: false, use: true, pool: true, skip: {}, planned: {}, done: {} }; }
@@ -884,8 +933,29 @@ function firstRun() {
 let FIRST = false;
 // 讀檔失敗（存檔壞了、或這個版本讀不懂）時不能存檔：不然會用「第一次開啟」的空白狀態蓋掉原本的資料
 let LOAD_FAILED = false;
-let state = (function () { let t = null; try { t = localStorage.getItem(STORE); if (t) return normalizeState(JSON.parse(t)); } catch (e) { console.error(e); if (t) LOAD_FAILED = true; } FIRST = true; return firstRun(); })();
-let saveTimer = 0;
+/* 桌面版的存檔是程式自己寫的檔案（desktop/src/store.rs），不用 localStorage：WebView2 會延後寫進磁碟，關機就掉資料。
+ * 開啟時程式把檔案內容塞在 #native-save；沒有那個標籤＝還沒有檔案（第一次用這一版），沿用 localStorage 的舊資料並馬上寫成檔案。
+ * 有檔案之後 localStorage 不再寫，停在搬過去那一刻。 */
+const NATIVE_SAVE = !!(window.__DESKTOP && window.__DESKTOP.save);
+const nativeFile = (function () {
+  const el = NATIVE_SAVE ? document.getElementById('native-save') : null;
+  if (!el) return null;
+  const f = { status: el.dataset.status, note: el.dataset.note || '', text: el.textContent };
+  el.remove();
+  return f;
+})();
+let state = (function () {
+  let t = null;
+  try {
+    // 有存檔檔案就只認它：讀不出來也不能退回 localStorage 的舊資料（接著一存就把新資料蓋掉了）
+    if (nativeFile) { if (nativeFile.status === 'broken') { LOAD_FAILED = true; FIRST = true; return firstRun(); } t = nativeFile.text; }
+    else t = localStorage.getItem(STORE);
+    if (t) return normalizeState(JSON.parse(t));
+  } catch (e) { console.error(e); if (t) LOAD_FAILED = true; }
+  FIRST = true; return firstRun();
+})();
+let saveTimer = 0, savePending = false, saveSeq = 0, saveAcked = 0, saveWatch = 0;
+const LOAD_FAILED_TEXT = () => '⚠ 讀不到原本的存檔（可能是存檔壞了或版本不合），為了不蓋掉它，這次開啟的修改都不會存。' + (NATIVE_SAVE ? '存檔資料夾裡的 save.json、save.prev.json、save-backups 都還在，請先關掉再處理。' : '請關掉，改用原本的版本開啟並「⋯ 更多 → 全部資料」匯出備份。');
 let saveWarned = false, storeChars = 0;
 // 存進 localStorage 的樣子：製卡結果壓縮（CraftFlow.packDone）。第一次、或卡／題目數變了的配方先驗證「壓過再展開一模一樣」才用壓的
 const packChecked = new Map();
@@ -909,18 +979,41 @@ function showSaveFail(msg) {
   bar.textContent = msg; bar.hidden = false;
 }
 function save() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    if (LOAD_FAILED) { showSaveFail('⚠ 讀不到原本的存檔（可能是存檔壞了或版本不合），為了不蓋掉它，這次開啟的修改都不會存。請關掉，改用原本的版本開啟並「⋯ 更多 → 全部資料」匯出備份。'); return; }
-    syncRecipe();
-    let text = '';
-    try { text = JSON.stringify(storedState()); localStorage.setItem(STORE, text); storeChars = text.length; showSaveFail(''); }
-    catch (e) {
-      showSaveFail('⚠ 存檔失敗' + (text ? '（要存 ' + Math.round(text.length / 10000) + ' 萬字，瀏覽器的空間可能滿了）' : '') + '：最近的修改都還沒存到。請馬上「⋯ 更多 → 全部資料」匯出備份，再清掉用不到的卡牌紀錄、舊的製卡結果。');
-      if (!saveWarned) { saveWarned = true; try { toast('無法儲存到瀏覽器（空間滿了或被封鎖）：請用「匯出全部資料」備份，並匯出 CSV 後清除舊的卡牌紀錄。', 'bad', 9000); } catch (e2) {} }
-    }
-  }, 150);
+  clearTimeout(saveTimer); savePending = true;
+  saveTimer = setTimeout(saveNow, 150);
 }
+function saveNow() {
+  clearTimeout(saveTimer); savePending = false;
+  if (LOAD_FAILED) { showSaveFail(LOAD_FAILED_TEXT()); return; }
+  syncRecipe();
+  let text = '';
+  try {
+    text = JSON.stringify(storedState());
+    if (NATIVE_SAVE) {
+      window.ipc.postMessage(JSON.stringify({ t: 'save', id: ++saveSeq, data: text }));
+      storeChars = text.length; watchSave();
+    } else { localStorage.setItem(STORE, text); storeChars = text.length; showSaveFail(''); }
+  } catch (e) {
+    showSaveFail('⚠ 存檔失敗' + (text ? '（要存 ' + Math.round(text.length / 10000) + ' 萬字' + (NATIVE_SAVE ? '' : '，瀏覽器的空間可能滿了') + '）' : '') + '：最近的修改都還沒存到。請馬上「⋯ 更多 → 全部資料」匯出備份，再清掉用不到的卡牌紀錄、舊的製卡結果。');
+    if (!saveWarned) { saveWarned = true; try { toast(NATIVE_SAVE ? '存檔失敗：請用「匯出全部資料」備份。' : '無法儲存到瀏覽器（空間滿了或被封鎖）：請用「匯出全部資料」備份，並匯出 CSV 後清除舊的卡牌紀錄。', 'bad', 9000); } catch (e2) {} }
+  }
+}
+// 程式寫完檔會回報（__desk.saved）。一直沒回報也要讓使用者看得到
+function watchSave() {
+  if (saveWatch) return;
+  saveWatch = setTimeout(() => { saveWatch = 0; if (saveAcked < saveSeq) showSaveFail('⚠ 超過 20 秒沒收到「已寫入存檔」的回報：最近的修改可能還沒存到。請「⋯ 更多 → 全部資料」匯出備份。'); }, 20000);
+}
+function nativeSaved(seq, ok, err) {
+  saveAcked = Math.max(saveAcked, seq);
+  if (saveAcked >= saveSeq) { clearTimeout(saveWatch); saveWatch = 0; }
+  if (ok) showSaveFail('');
+  else showSaveFail('⚠ 存檔寫不進磁碟（' + err + '）：最近的修改都還沒存到。請馬上「⋯ 更多 → 全部資料」匯出備份。');
+}
+// 按 X 關視窗時程式先呼叫這個：輸入到一半的欄位先收進來，還在等的存檔立刻送出，再回報可以關了
+window.__flushSave = () => {
+  try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (savePending) saveNow(); }
+  finally { window.ipc.postMessage(JSON.stringify({ t: 'flushed' })); }
+};
 
 /* ------------------------------------------------------------ 區域偵測 */
 function detectZones() {
@@ -1767,7 +1860,7 @@ if (window.__DESKTOP) { // 桌面版（Rust 視窗）：求解交給同一個 ex
 // 原生多執行緒（透過本機伺服器）。伺服器錯誤時 promise 解析成 null，由呼叫端退回背景執行緒
 // 桌面版：在網頁裡 prepare＋攤平，用 IPC 交給 Rust；輸出行（I＝改進、D＝結束）由 __desk 收回來
 const DESK = { id: 0, subs: {} };
-window.__desk = { line: (id, l) => { const f = DESK.subs[id]; if (f) f.line(l); }, end: (id, code, err) => { const f = DESK.subs[id]; if (f) f.end(code, err); } };
+window.__desk = { line: (id, l) => { const f = DESK.subs[id]; if (f) f.line(l); }, end: (id, code, err) => { const f = DESK.subs[id]; if (f) f.end(code, err); }, saved: (seq, ok, err) => nativeSaved(seq, ok, err) };
 function solveDesktop(prob, limitMs, hooks, threads) {
   let finished = false, resolveFn, best = null, done = null; const t0 = Date.now(), id = ++DESK.id;
   const promise = new Promise((resolve) => { resolveFn = resolve; });
@@ -2249,16 +2342,26 @@ const fmtNum = (v) => Math.round(v).toLocaleString('en-US');
 const colorName = (c) => (c >= 0 ? COLOR_EMOJI[c] + CNAME[c] : '未設定');
 // 特性清單（data/traits.json，遊戲內讀到的）；自訂特性另外多兩種只有 Boss 有的效果
 const TRAIT_DATA = BUILTIN.traits || { traits: [], triggers: {}, effects: {} };
-const TRAIT_MAP = Object.fromEntries(TRAIT_DATA.traits.map((t) => [t.name, t]));
+// 對手（Boss）專用的技能（data/boss_traits.json）：模擬時查得到（TRAIT_MAP），但只出現在對手的特性選單
+const BOSS_TRAITS = (BUILTIN.bossTraits || []).filter((t) => t && t.name && t.trigger && Array.isArray(t.effects));
+const TRAIT_MAP = Object.fromEntries(TRAIT_DATA.traits.concat(BOSS_TRAITS).map((t) => [t.name, t]));
 const EFFECT_NAMES = Object.assign({}, TRAIT_DATA.effects, { foeAtkZeroUnless: '對手攻擊力歸零（對手那張是指定顏色除外）', critUp: '暴擊（BREAK）傷害 +X%' });
 const TRAIT_FAMILY = { attack: '攻擊', recovery: '回復', concentration: '集中強化（加攻）', rigor: '精神強化（加防）', amplify: '增強（攻防）', debuff: '削弱對手' };
+const KIND_TEXT = { atkUp: '總攻擊力 +X%', defUp: '總防禦力 +X%', atkDown: '攻擊力下降 X%', defDown: '防禦力下降 X%', damage: '造成等同於目前攻擊力 X% 的傷害', heal: '回復最大 HP 的 X%', critUp: '暴擊傷害 +X%', zeroAtkUnless: '總攻擊力歸零（指定顏色除外）' };
 function traitDesc(t) {
   const d = typeof t === 'string' ? TRAIT_MAP[t] : t;
-  if (!d) return String(t);
+  if (!d) return typeof t === 'string' ? t + '（找不到這個技能）' : String(t);
+  if (d.desc) return d.desc + (d.assume ? '\n假設：' + d.assume : '');
+  if (Array.isArray(d.effects)) // 新格式：一串效果
+    return (TRAIT_DATA.triggers[d.trigger] || d.trigger) + '：' + d.effects.map((e) => (e.target === 'self' ? '自己' : '對手') + (KIND_TEXT[e.kind] || e.kind).replace('X', e.value) + (e.times > 1 ? ' ×' + e.times + ' 次' : '') + (e.kind === 'zeroAtkUnless' ? '（' + colorName(e.color) + '除外）' : '')).join('、');
   const eff = (EFFECT_NAMES[d.effect] || d.effect).replace('X', d.value);
   return (TRAIT_DATA.triggers[d.trigger] || d.trigger) + '：' + eff + (d.effect === 'foeAtkZeroUnless' ? '（' + colorName(d.color) + '除外）' : '');
 }
 const traitLabel = (t) => (typeof t === 'string' ? t : '自訂：' + traitDesc(t));
+// 模擬不了的技能（不認得的時機×效果組合、查不到的名稱、我方的暴擊…）：回傳原因，沒問題回傳 ''
+const traitProblem = (t, side) => { const p = DeckOpt.skillProblems([t], TRAIT_MAP, side); return p.length ? p[0].problem : ''; };
+const sideProblems = (list, side) => DeckOpt.skillProblems(list, TRAIT_MAP, side);
+const oppProblems = (opp) => (opp || []).flatMap((o) => sideProblems((o && o.traits) || [], 'foe'));
 // 可搜尋的彈出清單（特性、換卡共用）。同時間只開一個
 let pop = null;
 function closePop() {
@@ -2321,14 +2424,18 @@ function traitPicker(list, max, custom, changed) {
   const paint = () => {
     box.innerHTML = '';
     list.forEach((t, k) => {
-      const chip = h('span', 'tchip'); chip.title = traitDesc(t); chip.append(traitLabel(t));
+      const prob = traitProblem(t, custom ? 'foe' : 'me');
+      const chip = h('span', 'tchip' + (prob ? ' bad' : '')); chip.title = traitDesc(t) + (prob ? '\n⚠ 模擬不了（沒算進去）：' + prob : ''); chip.append((prob ? '⚠ ' : '') + traitLabel(t));
       const x = h('button', 'tdel', '✕'); x.title = '移除這個特性'; x.onclick = () => { list.splice(k, 1); paint(); changed(); }; chip.appendChild(x); box.appendChild(chip);
     });
     if (list.length >= max) return;
     const add = h('button', 'tadd', '＋ 特性'); add.title = '打字搜尋（名稱或效果，例如「回復」「防禦」「攻擊 III」）';
     add.onclick = () => {
       const items = traitItems();
-      if (custom) items.push({ group: '其他', label: '自訂（Boss 用）…', desc: '清單上沒有的特性：觸發時機＋效果＋數值', value: '*' });
+      if (custom) {
+        BOSS_TRAITS.forEach((b) => items.push({ group: 'Boss 技能（只有對手會有）', label: b.name, desc: b.desc || traitDesc(b), value: b.name }));
+        items.push({ group: '其他', label: '自訂（Boss 用）…', desc: '清單上沒有的特性：觸發時機＋效果＋數值（只能選模擬得了的組合）', value: '*' });
+      }
       openSearchList(add, items, '搜尋特性：名稱或效果', (v) => {
         closePop();
         if (v === '*') { add.replaceWith(customEditor()); return; }
@@ -2341,15 +2448,26 @@ function traitPicker(list, max, custom, changed) {
   const customEditor = () => {
     const ed = h('div', 'tcustom');
     const trig = h('select', 'ctrig'); trig.innerHTML = Object.entries(TRAIT_DATA.triggers).map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('');
-    const eff = h('select', 'ceff'); eff.innerHTML = Object.entries(EFFECT_NAMES).map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('');
+    const eff = h('select', 'ceff');
+    // 只列這個時機模擬得了的效果（例如「階段開始時」只能造成傷害／回復；「階段中」只能加減攻防、暴擊、歸零）
+    const fillEff = () => {
+      const keep = eff.value;
+      const ok = Object.entries(EFFECT_NAMES).filter(([v]) => !traitProblem({ trigger: trig.value, effect: v, value: 1, color: 0 }, 'foe'));
+      eff.innerHTML = ok.map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('');
+      if (ok.some(([v]) => v === keep)) eff.value = keep;
+      eff.onchange && eff.onchange();
+    };
     const val = h('input', 'cval'); val.type = 'number'; val.min = 0; val.step = '0.1'; val.placeholder = 'X（%）';
     const col = h('select', 'ccol'); col.innerHTML = colorOptions('除外顏色', -1); col.hidden = true;
-    trig.value = 'inPhase'; eff.value = 'atkUp';
+    trig.value = 'inPhase';
     eff.onchange = () => { col.hidden = eff.value !== 'foeAtkZeroUnless'; val.hidden = eff.value === 'foeAtkZeroUnless'; };
+    trig.onchange = fillEff; fillEff(); eff.value = 'atkUp'; eff.onchange();
     const ok = h('button', 'cok', '加入'); ok.onclick = () => {
       const zero = eff.value === 'foeAtkZeroUnless';
       if (!zero && !(+val.value > 0)) { toast('請填數值 X', 'bad'); val.focus(); return; }
-      list.push({ trigger: trig.value, effect: eff.value, value: zero ? 1 : +val.value, color: zero ? +col.value : undefined }); paint(); changed();
+      const t = { trigger: trig.value, effect: eff.value, value: zero ? 1 : +val.value, color: zero ? +col.value : undefined };
+      const prob = traitProblem(t, 'foe'); if (prob) { toast('這個組合模擬不了：' + prob, 'bad', 6000); return; }
+      list.push(t); paint(); changed();
     };
     const no = h('button', 'ghost', '取消'); no.onclick = paint;
     ed.append(trig, eff, val, col, ok, no);
@@ -2368,39 +2486,163 @@ function rangeInputs(obj, changed) {
   });
   return wrap;
 }
-// 輸入一改就重算（稍等一下再算，卡多時要一兩秒）
-let deckTimer = 0, deckRes = null, deckKey = '', deckView = -1;
-function deckChanged() {
-  syncOppTeam(); save(); deckView = -1; clearTimeout(deckTimer);
-  if (deckShown()) { paintOppState(); renderCondSummary(); deckBadges(); }
-  if (crafting) return; // 製卡中不搶 CPU，做完再算
-  stopDeckCalc();
-  const box = $('#deckResult'); box.classList.add('busy');
-  deckTimer = setTimeout(computeDeck, 60);
+/* 推薦是按「開始推薦」才算（上面那條狀態列說現在是：還沒算／計算中／算完了／結果是舊的／製卡中）。
+ * 對手、候選卡或條件改過，舊結果留著但變暗、不能直接存；改回原樣就又算數了。 */
+let deckRes = null, deckKey = '', deckView = -1;
+let deckRun = null; // 計算中：{ key, t0, ms（預計）, tick, found（已經有目前最好的結果） }
+let deckDone = null, deckNote = ''; // 上次算完：{ at, ms, stopped }；deckNote＝剛才那次被停掉的原因
+// 保險程度的三個預設；其他組合＝自訂
+const SAFETY = { normal: { priority: 'hp', minLow: 0, minHp: 0, foeExtra: 0 }, safer: { priority: 'safe', minLow: 30, minHp: 0, foeExtra: 15 }, safest: { priority: 'safe', minLow: 50, minHp: 0, foeExtra: 30 } };
+const deckPriority = (d) => (d.priority === 'dmg' || d.priority === 'safe' ? d.priority : 'hp');
+const safetyOf = (d) => Object.keys(SAFETY).find((k) => SAFETY[k].priority === deckPriority(d) && ['minLow', 'minHp', 'foeExtra'].every((f) => (+d[f] || 0) === SAFETY[k][f])) || 'custom';
+const searchSecOf = (d) => Math.max(2, Math.min(3600, +d.searchSec || 4));
+// 推薦搜尋用的戰鬥條件
+const deckBattleOpts = (d) => ({ level: d.level, colorPct: d.colorPct, near: d.near, brk: d.brk, minHp: d.minHp, minLow: d.minLow, foeExtra: d.foeExtra, priority: deckPriority(d), unique: d.unique, stack: d.stack });
+function deckInputNow() {
+  const d = state.deck, c = d.craft, cards = (c.use !== false ? craftedCards() : []).concat(c.pool !== false ? d.pool : []);
+  const opts = Object.assign(deckBattleOpts(d), { catalog: TRAIT_MAP });
+  if (c.auto !== false) opts.auto = { traits: haveTraits(), dup: !!c.dup };
+  return { cards, opts, key: JSON.stringify([cards, d.opp, opts]) }; // 搜尋時間不算：改了不會讓舊結果過期
 }
-let deckWorker = null, deckWorkerURL = null;
-function stopDeckCalc() { clearTimeout(deckTimer); if (deckWorker) { deckWorker.terminate(); deckWorker = null; } const box = $('#deckResult'); if (box) box.classList.remove('busy'); }
+const deckUsable = (cards) => cards.some((x) => x.on !== false && (+x.atk > 0 || +x.def > 0));
+// 重新判斷狀態並畫出來（不計算）
+function refreshDeckState() {
+  const inp = deckInputNow(), box = $('#deckResult');
+  if (deckRun && deckRun.key !== inp.key) { stopDeckCalc(); deckNote = '計算途中改了條件，那一次已經停掉。'; }
+  const stale = !!deckRes && deckKey !== inp.key;
+  box.classList.toggle('stale', stale && !deckRun);
+  if (!deckRes) {
+    box.innerHTML = '';
+    if (!deckUsable(inp.cards)) renderDeckResult(); // 沒有任何候選卡：說明去哪裡做
+  }
+  paintDeckRun(stale, inp.cards);
+}
+function paintDeckRun(stale, cards) {
+  const bar = $('#deckRun'), btn = $('#btnDeckRun'), msg = $('#deckRunStatus'), prog = $('#deckRunBar');
+  const set = (label, text, cls, primary, disabled) => { btn.textContent = label; btn.className = primary ? 'primary' : ''; btn.disabled = !!disabled; msg.textContent = text; bar.className = 'deck-run' + (cls ? ' ' + cls : ''); };
+  prog.hidden = !deckRun;
+  if (deckRun) {
+    const s = (performance.now() - deckRun.t0) / 1000;
+    set(deckRun.found ? '■ 停在這裡' : '■ 停止', '⏳ 計算中… ' + s.toFixed(1) + ' 秒（大約 ' + Math.round(deckRun.ms / 1000) + ' 秒）' + (deckRun.found ? '。下面是目前找到最好的，停下來也會保留。' : ''), '', false);
+    prog.firstElementChild.style.width = Math.min(96, s * 1000 / deckRun.ms * 100) + '%';
+  } else if (crafting) set('▶ 開始推薦', '⏸ 製卡中，先不算推薦（避免搶 CPU）。製卡做完或按停止之後再按這裡。', '', false, true);
+  else if (cards && !deckUsable(cards)) set('▶ 開始推薦', '還沒有可以用的卡。', '', false, true);
+  else if (!deckRes) set('▶ 開始推薦', (deckNote ? deckNote + ' ' : '') + '還沒計算。對手和條件填好後按「開始推薦」。', '', true);
+  else if (stale) set('▶ 重新計算', (deckNote ? deckNote + ' ' : '') + '⚠ 對手、候選卡或條件改過了，下面是舊結果。按「重新計算」更新。', 'is-stale', true);
+  else set('↻ 重新計算', (deckDone && deckDone.stopped ? '✔ 停在這裡，下面是停下時最好的' : '✔ 算完了') + (deckDone ? '（' + deckDone.at.toLocaleTimeString('zh-TW', { hour12: false }) + '，花了 ' + (deckDone.ms / 1000).toFixed(1) + ' 秒）' : '') + '。限時搜尋，重算可能換一組。', 'is-done', false);
+}
+function deckChanged() {
+  syncOppTeam(); save(); deckView = -1; deckNote = '';
+  if (deckShown()) { paintOppState(); renderCondSummary(); renderDeckCands(); }
+  refreshDeckState();
+}
+let deckWorker = null, deckWorkerURL = null, deckNativeStop = null;
+function stopDeckCalc() {
+  if (deckWorker) { deckWorker.terminate(); deckWorker = null; }
+  if (deckNativeStop) { deckNativeStop(); deckNativeStop = null; }
+  if (deckRun) { clearInterval(deckRun.tick); deckRun = null; }
+  const box = $('#deckResult'); if (box) box.classList.remove('busy', 'running');
+}
+$('#btnDeckRun').onclick = () => {
+  if (deckRun) {
+    const found = deckRun.found, t0 = deckRun.t0;
+    stopDeckCalc();
+    if (found) { deckDone = { at: new Date(), ms: performance.now() - t0, stopped: true }; renderDeckResult(); } else deckNote = '已停止。';
+    refreshDeckState(); return;
+  }
+  if (crafting) return;
+  deckNote = ''; computeDeck();
+};
+/* 桌面版的原生編組搜尋（主程式旁邊的 InFalsusDeck.exe：有 NVIDIA 顯卡用 GPU，沒有用 CPU 多執行緒）。
+ * 只負責「找」：回傳的每一組都會用 JS 的 simulate 重算、和 JS 自己找的合併（DeckOpt.mergeAuto），所以結果不會比只用 JS 差。
+ * 回傳 { promise（→ { engine: 'gpu'|'cpu', name, evals, ms, lines } 或 null＝不能用）, cancel } */
+function deckNative(text, limitMs) {
+  const id = ++DESK.id; let done = false, resolveFn; const out = { engine: '', name: '', evals: 0, ms: 0, lines: [] };
+  const promise = new Promise((r) => { resolveFn = r; });
+  const finish = (v) => { if (done) return; done = true; delete DESK.subs[id]; resolveFn(v); };
+  DESK.subs[id] = {
+    line: (l) => {
+      if (l.startsWith('E ')) { const m = /^E (gpu|cpu) (.*)$/.exec(l); if (m) { out.engine = m[1]; out.name = m[2]; } }
+      else if (l.startsWith('D ')) out.lines.push(l);
+      else if (l.startsWith('Z ')) { const z = l.split(' '); out.evals = +z[1] || 0; out.ms = +z[2] || 0; }
+    },
+    end: (code) => finish(code === 0 && out.engine ? out : null),
+  };
+  try { window.ipc.postMessage(JSON.stringify({ t: 'deck', id, limit: limitMs, mode: craftOpts().deckEngine || 'auto', threads: NATIVE.cores, seed: (Date.now() % 1000000007) || 1, data: text })); }
+  catch (e) { finish(null); }
+  const cancel = () => { if (done) return; try { window.ipc.postMessage(JSON.stringify({ t: 'stop', id })); } catch (e) { /* 關掉而已 */ } finish(null); };
+  return { promise, cancel };
+}
+const deckNativeOn = () => !!(NATIVE && NATIVE.desktop && craftOpts().deckEngine !== 'js');
+/* 一次推薦分成好幾輪（每輪約 4 秒）：每輪 JS 和原生搜尋同時從不同起點找，結果和前面幾輪的合併（DeckOpt.mergeAuto），
+ * 所以越後面只會一樣好或更好；中途停下來，已經找到的最好結果留著。 */
+const DECK_ROUND_MS = 4000;
 function computeDeck() {
   stopDeckCalc();
-  const d = state.deck;
-  const c = d.craft, cards = (c.use !== false ? craftedCards() : []).concat(c.pool !== false ? d.pool : []);
-  const opts = { level: d.level, colorPct: d.colorPct, near: d.near, brk: d.brk, minHp: d.minHp, priority: d.priority === 'dmg' ? 'dmg' : 'hp', unique: d.unique, stack: d.stack, catalog: TRAIT_MAP };
-  if (c.auto !== false) opts.auto = { traits: haveTraits(), dup: !!c.dup, timeMs: 4000 };
-  const key = JSON.stringify([cards, d.opp, opts]);
-  if (deckRes && key === deckKey) { renderDeckResult(); renderDeckCands(); return; }
-  const show = (res) => { deckRes = res; deckKey = key; deckView = -1; $('#deckResult').classList.remove('busy'); renderDeckResult(); renderDeckCands(); };
-  const here = () => show(DeckOpt.optimize(cards, d.opp, opts));
-  if (!opts.auto || !cards.some((x) => x.auto && x.on !== false)) { here(); return; }
-  const box = $('#deckResult'); box.classList.add('busy');
-  if (!box.querySelector('.calcing')) box.prepend(h('div', 'hint calcing', '正在配卡片、位置、特性和範圍…（約 4 秒）'));
-  try {
-    if (!deckWorkerURL) deckWorkerURL = URL.createObjectURL(new Blob([$('#deck-src').textContent + '\n;onmessage = (e) => { const m = e.data, r = self.DeckOpt.optimize(m.cards, m.opp, m.opts); postMessage(r.raw); };'], { type: 'text/javascript' }));
-    const w = new Worker(deckWorkerURL); deckWorker = w;
-    const opp = clone(d.opp);
-    w.onmessage = (e) => { if (deckWorker !== w) return; w.terminate(); deckWorker = null; show(DeckOpt.finish(e.data.best, e.data.front, opp, opts, e.data.extra)); };
-    w.onerror = () => { if (deckWorker !== w) return; w.terminate(); deckWorker = null; here(); };
-    w.postMessage({ cards, opp, opts });
-  } catch (e) { deckWorker = null; setTimeout(here, 30); }
+  const d = state.deck, now = deckInputNow(), cards = now.cards, opts = now.opts, key = now.key;
+  const t0 = performance.now();
+  const finishRun = (res) => {
+    stopDeckCalc();
+    deckRes = res; deckKey = key; deckView = -1; deckDone = { at: new Date(), ms: performance.now() - t0 };
+    $('#deckResult').classList.remove('stale'); renderDeckResult(); renderDeckCands(); refreshDeckState();
+  };
+  if (!opts.auto || !cards.some((x) => x.auto && x.on !== false)) { finishRun(DeckOpt.optimize(cards, d.opp, opts)); return; }
+  const total = searchSecOf(d) * 1000, rounds = Math.max(1, Math.round(total / DECK_ROUND_MS)), per = Math.round(total / rounds);
+  const box = $('#deckResult'); box.classList.remove('stale'); box.classList.add('busy');
+  const run = deckRun = { key, t0, ms: total, tick: 0, found: false };
+  run.tick = setInterval(() => { if (deckRun === run) paintDeckRun(false, cards); }, 150);
+  paintDeckRun(false, cards);
+  const opp = clone(d.opp);
+  const roundOpts = (i) => Object.assign({}, opts, { auto: Object.assign({}, opts.auto, { timeMs: per, seed: i }) });
+  const inp = deckNativeOn() ? DeckOpt.nativeInput(cards, opp, roundOpts(0)) : { ok: false };
+  let acc = null; const sum = { tried: 0, starts: 0, evals: 0, nativeMs: 0, returned: 0, bad: 0 };
+  let engine = inp.ok ? null : { engine: 'js', engineNote: inp.reason ? '原生搜尋沒用（' + inp.reason + '），只用 JS' : '' };
+  const sameRank = (a, b) => { const x = DeckOpt.rankOf(a, opts), y = DeckOpt.rankOf(b, opts); return x.every((v, k) => Math.abs(v - y[k]) < 1e-6); };
+  // 這一輪的 JS 結果＋原生找到的，併進前面幾輪的
+  const merge = (raw, states, r) => {
+    const ex = raw.extra || {};
+    sum.tried += ex.tried || 0; sum.starts += ex.starts || 0;
+    if (r) { sum.evals += r.evals; sum.nativeMs += r.ms; sum.returned += r.lines.length; sum.bad += r.lines.length - states.length; engine = { engine: r.engine, engineName: r.name }; }
+    const kept = acc ? acc.raw.front.concat(acc.raw.best ? [acc.raw.best] : []) : [];
+    const both = { best: raw.best, front: (raw.front || []).concat(kept), extra: Object.assign({}, ex, { tried: sum.tried, starts: sum.starts }) };
+    const extra = Object.assign({}, engine || {}, sum.evals ? { nativeEvals: sum.evals, nativeMs: sum.nativeMs, nativeReturned: sum.returned, nativeBad: sum.bad } : {});
+    const res = DeckOpt.mergeAuto(cards, opp, roundOpts(0), both, states, extra);
+    if (acc && acc.nativeBest && res.best && acc.best && sameRank(res.best, acc.best)) res.nativeBest = true;
+    return res;
+  };
+  const round = (i) => {
+    if (deckRun !== run) return;
+    const o = roundOpts(i);
+    const nat = inp.ok ? deckNative(inp.text, per) : null;
+    deckNativeStop = nat ? nat.cancel : null;
+    const next = (res) => {
+      acc = res;
+      if (i + 1 >= rounds) { finishRun(acc); return; }
+      // 先把目前最好的畫出來
+      run.found = true; deckRes = acc; deckKey = key; deckView = -1;
+      box.classList.remove('busy'); box.classList.add('running'); renderDeckResult(); paintDeckRun(false, cards);
+      round(i + 1);
+    };
+    const settle = (raw) => {
+      if (deckRun !== run) return;
+      if (!nat) { next(merge(raw, [], null)); return; }
+      nat.promise.then((r) => {
+        if (deckRun !== run) return; // 被停掉或被新的計算取代
+        deckNativeStop = null;
+        if (!r) { engine = { engine: 'js', engineNote: '原生搜尋不能用（找不到 InFalsusDeck.exe 或執行失敗），只用 JS' }; next(merge(raw, [], null)); return; }
+        next(merge(raw, r.lines.map((l) => DeckOpt.nativeDecode(cards, opp, o, inp.ctx, l)).filter(Boolean), r));
+      });
+    };
+    const here = () => { if (deckRun === run) finishRun(acc || DeckOpt.optimize(cards, d.opp, o)); }; // 背景執行緒開不起來：直接在畫面上算一次
+    try {
+      if (!deckWorkerURL) deckWorkerURL = URL.createObjectURL(new Blob([$('#deck-src').textContent + '\n;onmessage = (e) => { const m = e.data, r = self.DeckOpt.optimize(m.cards, m.opp, m.opts); postMessage(r.raw); };'], { type: 'text/javascript' }));
+      const w = new Worker(deckWorkerURL); deckWorker = w;
+      w.onmessage = (e) => { if (deckWorker !== w) return; w.terminate(); deckWorker = null; settle(e.data); };
+      w.onerror = () => { if (deckWorker !== w) return; w.terminate(); deckWorker = null; here(); };
+      w.postMessage({ cards, opp, opts: o });
+    } catch (e) { deckWorker = null; setTimeout(here, 30); }
+  };
+  round(0);
 }
 function renderDeckOpp() {
   closePop();
@@ -2448,7 +2690,8 @@ function deckSummary(view) {
   const [cls, text] = deckVerdict(view);
   total.innerHTML = '<span class="verdict ' + cls + '">' + text + '</span>' +
     '<span class="kpi">對手扣血 <b class="dlost ' + (view.lostPct >= 100 - 1e-9 ? 'win' : 'lose') + '">' + view.lostPct.toFixed(1) + '%</b><small>' + fmtNum(view.lost) + ' / ' + fmtNum(view.foeBaseDef) + '</small></span>' +
-    '<span class="kpi">我剩血 <b class="dhp' + (view.hp <= 0 ? ' dead' : view.hpPct >= 99.95 ? ' full' : '') + '">' + view.hpPct.toFixed(1) + '%</b><small>' + fmtNum(view.hp) + ' / ' + fmtNum(view.baseDef) + '</small></span>';
+    '<span class="kpi">我剩血 <b class="dhp' + (view.hp <= 0 ? ' dead' : view.hpPct >= 99.95 ? ' full' : '') + '">' + view.hpPct.toFixed(1) + '%</b><small>' + fmtNum(view.hp) + ' / ' + fmtNum(view.baseDef) + '</small></span>' +
+    '<span class="kpi" title="整場血量最少的那一刻（開打時是 100%）">中途最低 <b class="dlow' + (view.lowPct <= 0 ? ' dead' : view.lowPct < 30 ? ' low' : '') + '">' + Math.max(0, view.lowPct).toFixed(1) + '%</b></span>';
   return total;
 }
 const deckSubLine = (view) => h('div', 'deck-sub', '編組總攻 ' + fmtNum(view.baseAtk) + '・總防 ' + fmtNum(view.baseDef) + '・克制 ' + view.advCount + ' 張・' + view.colorKinds + ' 種顏色　｜　對手總攻 ' + fmtNum(view.foeBaseAtk) + '・總防 ' + fmtNum(view.foeBaseDef));
@@ -2489,6 +2732,18 @@ function slotHead(i, foe) {
   const o = foe[i] || {}; return h('div', 'muted', '第 ' + (i + 1) + ' 階段・對手 ' + (o.color >= 0 ? colorName(o.color) : '無色'));
 }
 let deckSaveForm = false, deckSaveName = '';
+// 搜尋用的引擎與結果的性質：近似搜尋；只有「打贏而且剩血 100%」（剩血不可能更高）能說主要目標已證明
+// 有技能模擬不了（view.ignored）就什麼都不能說「證明」
+const deckProved = (res, view) => !!(res && res.auto && view && !(view.ignored > 0) && state.deck.priority !== 'dmg' && view.lostPct >= 100 - 1e-9 && view.hpPct >= 100 - 1e-9 && view.hp > 0 && (state.deck.priority !== 'safe' || view.lowPct >= 100 - 1e-9));
+function deckEngineLine(res, view) {
+  const eng = res.engine === 'gpu' ? 'GPU（' + (res.engineName || 'NVIDIA') + '）＋ JS' : res.engine === 'cpu' ? 'CPU ' + (res.engineName || '') + ' 執行緒 ＋ JS' : 'JS';
+  const line = h('div', 'muted enginebar');
+  const proved = deckProved(res, view);
+  line.textContent = '搜尋：' + eng + (res.nativeEvals ? '（原生評估 ' + fmtNum(res.nativeEvals) + ' 組' + (res.nativeBest ? '，推薦來自原生搜尋' : '') + '）' : '') + '・' +
+    (proved ? '主要目標已證明：打贏而且剩血 100%（扣血多少仍是近似）' : '近似搜尋，不保證最佳');
+  if (res.engineNote) { line.title = res.engineNote; if (/沒用（/.test(res.engineNote)) line.textContent += '（' + res.engineNote + '）'; }
+  return line;
+}
 function renderDeckResult() {
   const box = $('#deckResult'); box.innerHTML = '';
   const d = state.deck, res = deckRes;
@@ -2516,16 +2771,29 @@ function renderDeckResult() {
   paintSave(); head.appendChild(saveBox);
   box.appendChild(head);
   box.appendChild(deckSubLine(view));
+  if (+d.foeExtra > 0) box.appendChild(h('div', 'deck-sub', '🛡 這裡的數字把對手打你的傷害多算了 ' + d.foeExtra + '%（保險餘裕）。實際照原本傷害打，血量會比這裡多。'));
+  if (deckView < 0) box.appendChild(deckEngineLine(res, view));
+  const probs = oppProblems(d.opp);
+  if (probs.length || (view && view.ignored)) {
+    const w = h('div', 'msg bad', '⚠ 對手有 ' + (probs.length || view.ignored) + ' 個技能現在模擬不了（沒算進去），下面的推薦不可信：' +
+      [...new Set(probs.map((p) => (typeof p.skill === 'string' ? p.skill : traitLabel(p.skill)) + '（' + p.problem + '）'))].slice(0, 4).join('、'));
+    box.appendChild(w);
+  }
   if (d.opp.every((o) => !(+o.atk > 0) && !(+o.def > 0))) box.appendChild(h('div', 'msg', '對手還沒填：下面是對上五個空格的結果。在上面填對手，或從「📂 已存對手」載入。'));
-  else if (!res.feasible && deckView < 0) box.appendChild(h('div', 'msg', '沒有任何排法能在剩血至少 ' + (+d.minHp || 0) + '% 的情況下撐到最後。下面是剩血最多的一組。'));
+  else if (!res.feasible && deckView < 0) {
+    const need = [+d.minLow > 0 ? '中途血量不低於 ' + d.minLow + '%' : '', +d.minHp > 0 ? '結束時剩血至少 ' + d.minHp + '%' : ''].filter(Boolean);
+    box.appendChild(h('div', 'msg', need.length ? '沒找到能同時做到「活到最後、' + need.join('、') + '」的排法' + (+d.foeExtra > 0 ? '（對手傷害已多算 ' + d.foeExtra + '%）' : '') + '。下面是最接近的一組。可以把保險程度調低，或拉長搜尋時間再試。' : '沒找到能撐到最後的排法' + (+d.foeExtra > 0 ? '（對手傷害已多算 ' + d.foeExtra + '%）' : '') + '。下面是剩血最多的一組。'));
+  }
   else if (d.priority !== 'dmg' && deckView < 0 && view.lostPct < 100) box.appendChild(h('div', 'msg', '沒找到能打贏（對手扣血滿 100%）的排法。下面是扣血最多的一組。'));
-  // 取捨線：扣血多 ↔ 剩血多
-  if (front.length > 1) {
-    const wrap = h('div', 'tradeoff'); const lead = h('span', 'muted', '其他取捨：'); lead.title = '沒有哪個排法扣血和剩血都更好，共 ' + front.length + ' 組'; wrap.appendChild(lead);
-    const idx = []; const k = Math.min(8, front.length);
-    for (let j = 0; j < k; j++) { const v = Math.round(j * (front.length - 1) / Math.max(1, k - 1)); if (!idx.includes(v)) idx.push(v); }
+  // 取捨線：扣血多 ↔ 剩血多。撐不到最後、或血量條件沒過的不列（拿來打會輸）
+  const okIdx = front.map((f, i) => i).filter((i) => front[i].hp > 0 && front[i].hpPct >= (+d.minHp || 0) - 1e-9 && (!(+d.minLow > 0) || front[i].lowPct >= +d.minLow - 1e-9));
+  if (okIdx.length > 1) {
+    const byLow = d.priority === 'safe'; // 求最保險時，取捨線是「扣血 ↔ 中途最低」
+    const wrap = h('div', 'tradeoff'); const lead = h('span', 'muted', '其他取捨：'); lead.title = '沒有哪個排法扣血和' + (byLow ? '中途最低血量' : '剩血') + '都更好，打得完的共 ' + okIdx.length + ' 組'; wrap.appendChild(lead);
+    const idx = []; const k = Math.min(8, okIdx.length);
+    for (let j = 0; j < k; j++) { const v = okIdx[Math.round(j * (okIdx.length - 1) / Math.max(1, k - 1))]; if (!idx.includes(v)) idx.push(v); }
     const rb = h('button', 'colchip' + (deckView < 0 ? ' on' : ''), '推薦'); rb.onclick = () => { deckView = -1; renderDeckResult(); }; wrap.appendChild(rb);
-    idx.forEach((v) => { const f = front[v]; const b = h('button', 'colchip tf' + (deckView === v ? ' on' : ''), '扣 ' + f.lostPct.toFixed(0) + '%・剩 ' + f.hpPct.toFixed(0) + '%'); b.onclick = () => { deckView = v; renderDeckResult(); }; wrap.appendChild(b); });
+    idx.forEach((v) => { const f = front[v]; const b = h('button', 'colchip tf' + (deckView === v ? ' on' : ''), '扣 ' + f.lostPct.toFixed(0) + '%・' + (byLow ? '最低 ' + Math.max(0, f.lowPct).toFixed(0) : '剩 ' + f.hpPct.toFixed(0)) + '%'); b.onclick = () => { deckView = v; renderDeckResult(); }; wrap.appendChild(b); });
     box.appendChild(wrap);
   }
   const cols = h('div', 'deck-cols');
@@ -2548,7 +2816,7 @@ function renderDeckResult() {
   });
   box.appendChild(cols);
   box.appendChild(phaseDetails(view));
-  const more = h('details', 'deckmore'); more.appendChild(h('summary', '', (res.auto || !res.exact ? '近似搜尋，不保證最佳' : '所有排法都算過了，推薦是最佳') + '・假設與說明'));
+  const more = h('details', 'deckmore'); more.appendChild(h('summary', '', (deckProved(res, view) && deckView < 0 ? '主要目標已證明（打贏、剩血 100%）' : view && view.ignored > 0 ? '有技能模擬不了，結果不可信' : res.auto || !res.exact ? '近似搜尋，不保證最佳' : '所有排法都算過了，推薦是最佳') + '・假設與說明'));
   if (res.auto) more.appendChild(h('p', 'hint', '列出的特性格數、特性和範圍是「最少需要這樣」（拿掉不影響結果的已經拿掉）。特性要靠放上帶有它的粒子才裝得到，哪些粒子帶什麼特性這裡還沒有資料。'));
   more.appendChild(h('p', 'hint', (res.auto ? '卡片、位置、特性、範圍一起用近似搜尋（試了 ' + fmtNum(res.tried) + ' 種），不保證最佳。' : res.exact ? '所有排法都算過了（' + fmtNum(res.tried) + ' 種），推薦是最佳。' : '卡太多，用近似搜尋（試了 ' + fmtNum(res.tried) + ' 種），不保證最佳；取消勾選不考慮的卡可以算完全部。') +
     '　假設：血量上限＝沒有特性時的總防；沒算共鳴 5 倍' + (res.auto ? '；不同卡可以裝一樣的特性' : '') + '。'));
@@ -2608,8 +2876,8 @@ function setView(deck) {
 function openDeck() {
   menu.hidden = true; setView(true);
   const d = state.deck;
-  $('#dkLevel').value = d.level; $('#dkColorPct').value = d.colorPct; $('#dkBrk').value = d.brk; $('#dkNear').value = d.near; $('#dkMinHp').value = d.minHp; $('#dkStack').value = d.stack; $('#dkPriority').value = d.priority === 'dmg' ? 'dmg' : 'hp'; $('#dkUnique').checked = d.unique !== false;
-  syncOppTeam(); renderDeckOpp(); renderOppBar(); renderCondSummary(); renderDeckPool(); bindCraft(); renderCraftList(); showDeckTab(deckTab()); computeDeck(); renderDeckCands();
+  $('#dkLevel').value = d.level; $('#dkColorPct').value = d.colorPct; $('#dkBrk').value = d.brk; $('#dkNear').value = d.near; $('#dkStack').value = d.stack; $('#dkUnique').checked = d.unique !== false; paintDeckPref();
+  syncOppTeam(); renderDeckOpp(); renderOppBar(); renderCondSummary(); renderDeckPool(); bindCraft(); renderCraftList(); showDeckTab(deckTab()); renderDeckCands(); refreshDeckState();
   $('#deckPage .deck-body').scrollTop = deckScroll;
 }
 // 回到製卡畫面
@@ -2620,11 +2888,26 @@ function closeDeck() {
 }
 $('#btnDeck').onclick = () => { if (!deckShown()) openDeck(); };
 $('#btnViewMain').onclick = closeDeck;
+function paintDeckPref() {
+  const d = state.deck, sec = $('#dkSec'), s = searchSecOf(d);
+  $('#dkPriority').value = deckPriority(d); $('#dkMinLow').value = +d.minLow || 0; $('#dkMinHp').value = +d.minHp || 0; $('#dkFoeExtra').value = +d.foeExtra || 0;
+  $('#dkSafety').value = safetyOf(d);
+  if (![...sec.options].some((o) => +o.value === s)) sec.add(new Option(s + ' 秒', s)); sec.value = s;
+}
+$('#dkSafety').onchange = () => {
+  const p = SAFETY[$('#dkSafety').value];
+  if (!p) { $('#prefMore').open = true; return; } // 「自訂」：打開細部參數自己改
+  Object.assign(state.deck, p); paintDeckPref(); deckChanged();
+};
+$('#dkSec').onchange = () => { state.deck.searchSec = +$('#dkSec').value; save(); };
+[['#dkMinLow', 'minLow', 100], ['#dkFoeExtra', 'foeExtra', 300]].forEach(([id, key, max]) => {
+  $(id).onchange = () => { state.deck[key] = Math.max(0, Math.min(max, +$(id).value || 0)); paintDeckPref(); deckChanged(); };
+});
 [['#dkLevel', 'level', 0], ['#dkColorPct', 'colorPct', 5], ['#dkBrk', 'brk', 0], ['#dkNear', 'near', 0], ['#dkMinHp', 'minHp', 0]].forEach(([id, key, empty]) => {
-  $(id).onchange = () => { const v = $(id).value; state.deck[key] = v === '' ? empty : Math.max(0, +v || 0); deckChanged(); };
+  $(id).onchange = () => { const v = $(id).value; state.deck[key] = v === '' ? empty : Math.max(0, +v || 0); if (key === 'minHp') $('#dkSafety').value = safetyOf(state.deck); deckChanged(); };
 });
 $('#dkStack').onchange = () => { state.deck.stack = $('#dkStack').value; deckChanged(); };
-$('#dkPriority').onchange = () => { state.deck.priority = $('#dkPriority').value; deckChanged(); };
+$('#dkPriority').onchange = () => { state.deck.priority = $('#dkPriority').value; paintDeckPref(); deckChanged(); };
 $('#dkUnique').onchange = () => { state.deck.unique = $('#dkUnique').checked; deckChanged(); };
 $('#btnPoolAdd').onclick = () => { addToPool({ id: newCardId(), name: '', recipe: '', colors: [], atk: '', def: '', rl: 0, rr: 0, traits: [], on: true }); const rows = document.querySelectorAll('#deckPool .pname'); if (rows.length) rows[rows.length - 1].focus(); };
 $('#btnPoolFromLog').onclick = () => {
@@ -2809,15 +3092,18 @@ async function runCraft(opts) {
     else toast(opts.more ? '勾選的配方裡沒有能製卡的（或缺區域數值）' : '勾選的配方都做完了（或缺區域數值）。要把沒證明最佳的做法加長時間重解，按「接著找最佳」；要整張重做，按那張的「重做」', 'good', 7000);
     return;
   }
-  const base = Math.max(1, +craftOpts().time || 5) * 1000;
-  // 接著找最佳：這一輪已知要重解的題目（沒證明的）× 每題時限＝最壞要多久（還沒掃過的攻防取捨題另外算，事先不知道有幾題）
-  const pendingOf = () => jobs.reduce((a, job) => { const d = craftOpts().done[job.e.name]; return a + (d && d.sig === job.sig ? CraftFlow.stats(d).timeout : 0); }, 0);
+  const base = Math.max(1, +craftOpts().time || 5) * 1000, par = craftPar();
+  // 接著找最佳：時限 lim 的那一輪要重解幾題舊的、最壞要多久（算法見 CraftFlow.estimate）
+  const estimateAt = (lim) => CraftFlow.estimate(jobs.map((job) => { const d = craftOpts().done[job.e.name]; return d && d.sig === job.sig ? d : null; }), lim, par);
+  const parNote = par > 1 ? '，已算進同時解 ' + par + ' 種' : '';
   if (opts.more) {
-    const n = pendingOf(), worst = n * base;
-    if (worst > 2 * 3600000 && !confirm('「接著找最佳」第一輪：要重解約 ' + n + ' 種沒證明最佳的做法，每種最多 ' + fmtDur(base) + '，最壞要 ' + fmtDur(worst) + '（實際通常快很多；之後每輪時限 ×4）。\n中途可以隨時按停止，做完的都會保留。要開始嗎？')) return;
+    // 每一輪分開列：以前用同樣或更長時間解過的直接沿用，所以設定秒數那輪可能幾乎沒事做，真正花時間的是後面幾輪
+    const rounds = CraftFlow.roundLimits(base).map((lim) => Object.assign({ lim }, estimateAt(lim))).filter((e) => e.n > 0);
+    if (rounds.reduce((a, e) => a + e.ms, 0) > 2 * 3600000 && !confirm('「接著找最佳」會一輪一輪加長每種做法的時限，重解還沒證明最佳的。各輪最壞要多久' + (par > 1 ? '（已算進同時解 ' + par + ' 種）' : '') + '：\n' +
+      rounds.map((e) => '・每種最多 ' + fmtDur(e.lim) + '：' + e.n + ' 種，約 ' + fmtDur(e.ms)).join('\n') +
+      '\n後面幾輪是照「前面都沒證明出來」算的，有證明的就會少做；做的途中新增的題目另外算。\n中途可以隨時按停止，做完的都會保留。要開始嗎？')) return;
   }
   crafting = true; craftCancel = false; running = true; cancelled = false; stopDeckCalc(); setCraftUI();
-  const par = craftPar();
   craftThreads = par > 1 && NATIVE ? Math.max(1, Math.floor(NATIVE.cores / par)) : 0;
   const t0 = Date.now();
   let solves = 0, lastSave = Date.now(), lastPaint = Date.now(), T = base, round = 0, allProved = false, roundInfo = '';
@@ -2828,7 +3114,7 @@ async function runCraft(opts) {
   try {
     for (;;) {
       let unproved = 0;
-      if (opts.more) { const n = pendingOf(); roundInfo = '　這一輪約 ' + n + ' 種沒證明的要重解（最壞 ' + fmtDur(n * T) + (fine ? '，攻防取捨還沒掃的另外算' : '') + '）'; }
+      if (opts.more) { const e = estimateAt(T); roundInfo = e.n ? '　這一輪約 ' + e.n + ' 種沒證明的要重解（整輪最壞約 ' + fmtDur(e.ms) + parNote + '；新增的題目另外算）' : ''; }
       for (let j = 0; j < jobs.length && !craftCancel; j++) {
         const job = jobs[j], plan = job.plan, name = job.e.name;
         craftJob = (j + 1) + '/' + jobs.length; deckBadges();
@@ -2869,6 +3155,7 @@ async function runCraft(opts) {
 function setCraftUI() {
   $('#btnCraftRun').disabled = crafting; $('#btnCraftMore').disabled = crafting; $('#btnCraftStop').disabled = !crafting; $('#btnRun').disabled = crafting; $('#btnCompare').disabled = crafting;
   document.querySelectorAll('#craftList .craft-act button').forEach((b) => { b.disabled = crafting; });
+  if (deckShown()) refreshDeckState(); // 推薦的狀態列：製卡中不能算
 }
 // 把某張做好的卡的擺法叫到主畫面看
 function viewCraft(ref) {
@@ -3055,7 +3342,7 @@ function renderDeckCands() {
 }
 function renderCondSummary() {
   const d = state.deck;
-  $('#condSummary').textContent = '戰鬥條件：每色 +' + d.colorPct + '%・BREAK ' + d.brk + '%・NEAR ' + d.near + '%・' + (d.priority === 'dmg' ? '扣血越多越好' : '打贏後保血') + (+d.minHp > 0 ? '・剩血 ≥ ' + d.minHp + '%' : '') + '・' + (d.stack === 'mul' ? '乘算' : '加算') + (d.unique === false ? '・可放同配方' : '');
+  $('#condSummary').textContent = '戰鬥條件：每色 +' + d.colorPct + '%・BREAK ' + d.brk + '%・NEAR ' + d.near + '%・' + (d.stack === 'mul' ? '乘算' : '加算') + (d.unique === false ? '・可放同配方' : '');
 }
 
 /* ------------------------------------------------------------ 儲存的編組：對手整組 */
@@ -3250,6 +3537,8 @@ function renderOppLib() {
       if (d.oppBak[id] && !sameOpp(t, d.oppBak[id])) mk('ghost trev', '↶', '復原修改：回到上次自動儲存或覆蓋之前的內容', () => revertOpp(id));
       mk('ghost danger tdelete', '刪除', '', () => { if (deleteTeam('opp', id)) renderOppBar(); });
     }
+    const tp = oppProblems(t.opp);
+    if (tp.length) { const w = h('span', 'tag bad', '⚠ ' + tp.length + ' 個技能算不了'); w.title = '這組對手有技能現在模擬不了，推薦結果不可信：' + [...new Set(tp.map((p) => p.problem))].join('；'); nm.appendChild(w); }
     el.append(nm, h('span', 'trlv', 'EVO ' + t.level), colorDots(t.opp.map((o) => o.color)), h('span', 'trsum muted', oppSummary(t)), bs);
     if (!builtin && oppRowRename === id) {
       const done = () => { oppRowRename = ''; renderOppBar(); };
@@ -3937,11 +4226,21 @@ function initAll(fit) {
 function markFirstRecipe() { const r = (BUILTIN.recipes || [])[0]; if (r) { state.curRecipe = r.name; state.curRecipeSig = boardSig(); relink(); save(); } }
 initAll(FIRST);
 if (FIRST) markFirstRecipe();
+if (LOAD_FAILED) showSaveFail(LOAD_FAILED_TEXT());
+else if (NATIVE_SAVE && !nativeFile) save(); // 第一次用檔案存檔：把現在的資料（沿用 localStorage 的）馬上寫成檔案
+else if (nativeFile && nativeFile.status === 'recovered') { toast('上次的存檔讀不出來，這次改用備份（' + nativeFile.note + '）。請檢查最近的修改還在不在。', 'bad', 15000); save(); }
 window.__app = {
   get state() { return state; }, get runs() { return runs; }, get cards() { return state.cards; }, cardsCsv, buildProblem, refreshZones, runGoals, Solver,
   startSolve() { return runGoals([state.settings.goal]); },
   load(obj) { linkBase = null; state = normalizeState(obj); save(); initAll(false); },
   syncRecipe,
+  // 測試用：編組推薦用的卡池、對手、設定（和 computeDeck 一樣），以及已存的對手清單
+  deckInputs() {
+    const d = state.deck, c = d.craft, cards = (c.use !== false ? craftedCards() : []).concat(c.pool !== false ? d.pool : []);
+    const opts = deckBattleOpts(d);
+    if (c.auto !== false) opts.auto = { traits: haveTraits(), dup: !!c.dup, timeMs: 4000 };
+    return JSON.parse(JSON.stringify({ cards, opp: d.opp, opts, oppTeams: d.oppTeams || [] }));
+  },
 };
 })();
 </script>

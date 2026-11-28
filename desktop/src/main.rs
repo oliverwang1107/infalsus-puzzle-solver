@@ -1,17 +1,20 @@
 //! In Falsus 製卡最佳化：桌面版（Rust 原生視窗＋系統內建 WebView2）。
-//! - 介面就是 infalsus_solver.html（編譯時內嵌），用自訂協定載入，localStorage 存在 %LOCALAPPDATA%\InFalsusSolver。
+//! - 介面就是 infalsus_solver.html（編譯時內嵌），用自訂協定載入。存檔是 %LOCALAPPDATA%\InFalsusSolver\save.json（見 store.rs）。
 //! - 求解：網頁把攤平後的問題用 IPC 丟給本程式；本程式再以 `--solve` 模式啟動自己（子行程，用滿所有 CPU 核心）
 //!   跑 `infalsus_solver::solve_native`，把每行輸出（I＝改進、D＝結束）送回網頁。按「停止」就是把子行程殺掉。
 #![windows_subsystem = "windows"]
 
+mod store;
+
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use tao::dpi::LogicalSize;
-use tao::event::{Event, WindowEvent};
+use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::window::{Icon, WindowBuilder};
 use wry::http::Response;
@@ -22,7 +25,25 @@ const HTML: &str = include_str!("../../infalsus_solver.html");
 enum Ev {
     /// (求解編號, 腳本)：在網頁裡執行
     Script(String),
+    /// 網頁說：關閉前該存的都送過來了
+    Flushed,
 }
+
+/// 把存檔塞進網頁：<script type="application/json">。內容裡的「<」改寫成 JSON 的跳脫寫法（反斜線 u003c，
+/// JSON 裡「<」只會出現在字串中，意思一樣），才不會被當成結束標籤
+fn page_with_save(dir: Option<&std::path::Path>) -> String {
+    let Some(dir) = dir else { return HTML.to_string() };
+    let (status, note, text) = match store::load(dir) {
+        store::Loaded::None => return HTML.to_string(),
+        store::Loaded::Ok(t) => ("ok", String::new(), t),
+        store::Loaded::Recovered { text, from } => ("recovered", from, text),
+        store::Loaded::Broken(why) => ("broken", why, String::new()),
+    };
+    let attr = note.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;");
+    let tag = format!(r#"<script type="application/json" id="native-save" data-status="{}" data-note="{}">{}</script>"#, status, attr, text.replace('<', r"\u003c"));
+    HTML.replacen(SAVE_SLOT, &tag, 1)
+}
+const SAVE_SLOT: &str = "<!--native-save-->";
 
 type Children = Arc<Mutex<HashMap<u64, Child>>>;
 
@@ -60,10 +81,32 @@ fn start_solve(id: u64, threads: u64, limit: f64, data: &str, children: &Childre
     let file = std::env::temp_dir().join(format!("infalsus-{}-{}.bin", std::process::id(), id));
     if std::fs::write(&file, &bytes).is_err() { say(&format!("window.__desk&&__desk.end({},1,\"寫入暫存檔失敗\")", id)); return; }
     let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => { say(&format!("window.__desk&&__desk.end({},1,\"找不到自己的執行檔\")", id)); return; } };
-    let mut child = match Command::new(exe).arg("--solve").arg(&file).arg(threads.to_string()).arg(format!("{}", limit))
-        .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+    let mut cmd = Command::new(exe);
+    cmd.arg("--solve").arg(&file).arg(threads.to_string()).arg(format!("{}", limit));
+    run_child(id, cmd, file, children, proxy);
+}
+
+/// 編組搜尋（原生版）：主程式旁邊的 InFalsusDeck.exe（有 NVIDIA 顯卡用 GPU，沒有用 CPU 多執行緒）。
+/// data＝DeckOpt.nativeInput 產生的純文字；輸出一樣一行一行送回網頁（__desk.line／end），按「停止」一樣用 stop 殺掉
+fn start_deck(id: u64, limit: f64, mode: &str, threads: u64, seed: u64, data: &str, children: &Children, proxy: &EventLoopProxy<Ev>) {
+    let say = |code: &str| { let _ = proxy.send_event(Ev::Script(code.to_string())); };
+    let helper = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("InFalsusDeck.exe")));
+    let helper = match helper { Some(h) if h.exists() => h, _ => { say(&format!("window.__desk&&__desk.end({},1,\"找不到 InFalsusDeck.exe\")", id)); return; } };
+    let file = std::env::temp_dir().join(format!("infalsus-deck-{}-{}.txt", std::process::id(), id));
+    if std::fs::write(&file, data.as_bytes()).is_err() { say(&format!("window.__desk&&__desk.end({},1,\"寫入暫存檔失敗\")", id)); return; }
+    let mode = if mode == "cpu" || mode == "gpu" { mode } else { "auto" };
+    let mut cmd = Command::new(helper);
+    cmd.arg(&file).arg(format!("{}", limit)).arg(mode).arg(threads.to_string()).arg(seed.to_string()).arg("24");
+    run_child(id, cmd, file, children, proxy);
+}
+
+fn run_child(id: u64, mut cmd: Command, file: std::path::PathBuf, children: &Children, proxy: &EventLoopProxy<Ev>) {
+    let say = |code: &str| { let _ = proxy.send_event(Ev::Script(code.to_string())); };
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); } // CREATE_NO_WINDOW：輔助程式不要跳出主控台視窗
+    let mut child = match cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
         Ok(c) => c,
-        Err(e) => { say(&format!("window.__desk&&__desk.end({},1,{})", id, js_str(&e.to_string()))); return; }
+        Err(e) => { let _ = std::fs::remove_file(&file); say(&format!("window.__desk&&__desk.end({},1,{})", id, js_str(&e.to_string()))); return; }
     };
     let stdout = child.stdout.take().unwrap();
     let mut stderr = child.stderr.take().unwrap();
@@ -187,17 +230,33 @@ fn main() {
         .expect("建立視窗失敗");
 
     let data_dir = override_dir.or_else(|| std::env::var_os("LOCALAPPDATA").map(|p| std::path::PathBuf::from(p).join(DATA_DIR)));
+    if let Some(d) = &data_dir {
+        store::backup_on_start(d);
+    }
+    let writer = data_dir.clone().map(|d| {
+        let ack = proxy.clone();
+        store::spawn_writer(d, move |seq, r| {
+            let (ok, why) = match r { Ok(()) => (true, String::new()), Err(e) => (false, e) };
+            let _ = ack.send_event(Ev::Script(format!("window.__desk&&__desk.saved({},{},{})", seq, ok, js_str(&why))));
+        })
+    });
+    // 網頁裡沒有放存檔的位置（舊的 html）就不能用原生存檔，免得每次開都當成第一次
+    let native_save = writer.is_some() && HTML.contains(SAVE_SLOT);
+    let page_dir = if native_save { data_dir.clone() } else { None };
+    let ipc_writer = writer.clone();
     let mut ctx = WebContext::new(data_dir);
     let children: Children = Arc::new(Mutex::new(HashMap::new()));
     let ipc_children = children.clone();
     let ipc_proxy = proxy.clone();
 
-    let init = format!("window.__DESKTOP={{cores:{},test:{}}};", cores, TEST);
+    let init = format!("window.__DESKTOP={{cores:{},test:{},save:{}}};", cores, TEST, native_save);
     let webview = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_initialization_script(&init)
-        .with_custom_protocol("app".into(), |_id, _req| {
+        .with_custom_protocol("app".into(), move |_id, req| {
+            // 每次載入都重新讀存檔（重新整理畫面也拿到最新的）；其他路徑（favicon 之類）不用
+            let body = if req.uri().path() == "/" { page_with_save(page_dir.as_deref()) } else { String::new() };
             Response::builder().header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store")
-                .body(HTML.as_bytes().to_vec()).unwrap().map(Into::into)
+                .body(body.into_bytes()).unwrap().map(Into::into)
         })
         .with_url("http://app.localhost/")
         .with_ipc_handler(move |req| {
@@ -205,6 +264,9 @@ fn main() {
             let id = v["id"].as_u64().unwrap_or(0);
             match v["t"].as_str() {
                 Some("solve") => start_solve(id, v["threads"].as_u64().unwrap_or(cores as u64).max(1), v["limit"].as_f64().unwrap_or(60000.0), v["data"].as_str().unwrap_or(""), &ipc_children, &ipc_proxy),
+                Some("deck") => start_deck(id, v["limit"].as_f64().unwrap_or(4000.0), v["mode"].as_str().unwrap_or("auto"), v["threads"].as_u64().unwrap_or(cores as u64).max(1), v["seed"].as_u64().unwrap_or(1), v["data"].as_str().unwrap_or(""), &ipc_children, &ipc_proxy),
+                Some("save") => { if let (Some(w), Some(text)) = (&ipc_writer, v["data"].as_str()) { let _ = w.send(store::Msg::Save(id, text.to_string())); } }
+                Some("flushed") => { let _ = ipc_proxy.send_event(Ev::Flushed); }
                 Some("stop") => { if let Some(mut c) = ipc_children.lock().unwrap().remove(&id) { let _ = c.kill(); let _ = c.wait(); } }
                 _ => {}
             }
@@ -212,15 +274,36 @@ fn main() {
         .build(&window)
         .expect("建立網頁視窗失敗（需要 Windows 內建的 WebView2）");
 
+    // 按 X：先請網頁把還沒送出的修改存過來，寫完才結束。網頁沒回應就最多等這麼久
+    let mut closing: Option<Instant> = None;
+    let mut quit = false;
     event_loop.run(move |event, _, flow| {
-        *flow = ControlFlow::Wait;
+        if quit { *flow = ControlFlow::Exit; return; }
         match event {
             Event::UserEvent(Ev::Script(js)) => { let _ = webview.evaluate_script(&js); }
+            Event::UserEvent(Ev::Flushed) => quit = closing.is_some(),
+            Event::NewEvents(StartCause::ResumeTimeReached { .. }) => quit = closing.is_some_and(|t| Instant::now() >= t),
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 for (_, mut c) in children.lock().unwrap().drain() { let _ = c.kill(); }
-                *flow = ControlFlow::Exit;
+                if closing.is_some() || !native_save {
+                    quit = true; // 按第二次 X：不再等網頁
+                } else {
+                    closing = Some(Instant::now() + Duration::from_secs(3));
+                    let _ = webview.evaluate_script("if(window.__flushSave){__flushSave()}else{window.ipc.postMessage(JSON.stringify({t:'flushed'}))}");
+                }
             }
             _ => {}
+        }
+        if quit {
+            if let Some(w) = &writer {
+                let (done, wait) = mpsc::channel();
+                if w.send(store::Msg::Flush(done)).is_ok() {
+                    let _ = wait.recv_timeout(Duration::from_secs(10)); // 排隊中的寫完再結束
+                }
+            }
+            *flow = ControlFlow::Exit;
+        } else {
+            *flow = match closing { Some(t) => ControlFlow::WaitUntil(t), None => ControlFlow::Wait };
         }
     });
 }

@@ -38,6 +38,8 @@ const presets = {
   ],
   // 特性清單（編組推薦用；遊戲內讀到的，見 notes_deck.md）
   traits: readJSON('traits.json'),
+  // 對手（Boss）專用的技能（data/boss_traits.json）：只給對手的特性選單用
+  bossTraits: fs.existsSync(path.join(__dirname, 'data', 'boss_traits.json')) ? readJSON('boss_traits.json').traits : [],
   // 內建地圖：先是兩張只有板子的預設，再接上 data/maps.json（使用者存的完整地圖：區域數值、任務條件都有）；同名以後者為準
   recipes: (() => {
     const base = [

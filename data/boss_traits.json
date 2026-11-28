@@ -1,0 +1,32 @@
+{
+  "_說明": "對手（Boss）專用的技能：只出現在對手的特性選單，不會進「我有的特性」、卡池或自動配特性的候選。數值照遊戲截圖（2026-11-26，EVO 6 對手的技能說明），說明文字是遊戲原文。一個技能＝發動時機（trigger）＋一串效果（effects）；效果的欄位見 src/deck.js 的「技能（特性）」說明。assume＝這個技能用到、還沒驗證的假設。",
+  "traits": [
+    {
+      "name": "三重終幕爆發",
+      "trigger": "phaseEnd",
+      "effects": [{ "target": "foe", "kind": "damage", "value": 66, "times": 3 }],
+      "desc": "卡牌所在階段結束時：造成等同於目前攻擊力66%的傷害三次",
+      "assume": "三下各算一次；現在的規則下和一次 198% 結果相同"
+    },
+    {
+      "name": "飛揚跋扈",
+      "trigger": "inPhase",
+      "effects": [{ "target": "self", "kind": "atkUp", "value": 300 }, { "target": "self", "kind": "defDown", "value": 100 }],
+      "desc": "卡牌所在階段中：總攻擊力+300%、自身的防禦力下降100%（遊戲的說明寫 +100%，但結算數字只對得上 +300%）"
+    },
+    {
+      "name": "明銳對焦",
+      "trigger": "inPhase",
+      "effects": [{ "target": "self", "kind": "critUp", "value": 300 }],
+      "desc": "卡牌所在階段中：暴擊傷害+300%",
+      "assume": "暴擊傷害＝你打出 BREAK 時受到的 5 倍傷害再放大（維基的說法，還沒實戰驗證）"
+    },
+    {
+      "name": "範圍色彩隔離：紅色",
+      "trigger": "inRange",
+      "effects": [{ "target": "foe", "kind": "zeroAtkUnless", "color": 0 }],
+      "desc": "紅色：卡牌範圍內：對手此階段的卡牌若非紅色，則其總攻擊力歸零",
+      "assume": "要填這張卡的左右範圍（截圖看不出來）"
+    }
+  ]
+}

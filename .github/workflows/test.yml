@@ -40,3 +40,4 @@ jobs:
         with:
           node-version: 22
       - run: cargo build --release --manifest-path desktop/Cargo.toml
+      - run: cargo test --release --manifest-path desktop/Cargo.toml

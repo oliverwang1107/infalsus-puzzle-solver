@@ -1,6 +1,6 @@
 [package]
 name = "infalsus_desktop"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "In Falsus 製卡最佳化的桌面版：Rust 原生視窗（系統內建的 WebView2）＋原生多執行緒求解器，單一 exe，不需要 Node／瀏覽器／本機伺服器"
 publish = false

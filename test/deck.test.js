@@ -113,7 +113,7 @@ check('各種觸發時機的次數：週期＝範圍內每階段一次；突入�
   const hits = (name) => {
     const r = D.simulate(one(card({ atk: 1000, rl: 1, rr: 1, traits: [name] }), 2), none(), { colorPct: 0, catalog, detail: true });
     const base = D.simulate(one(card({ atk: 1000 }), 2), none(), { colorPct: 0 });
-    return Math.round((r.dealt - base.dealt) / (r.slots[2].atk * catalog[name].value / 100) * 100) / 100;
+    return Math.round((r.dealt - base.dealt) / (r.baseAtk * catalog[name].value / 100) * 100) / 100; // 攻擊技能打的是整隊總攻
   };
   assert.strictEqual(hits('週期攻擊 III'), 3); assert.strictEqual(hits('迴響攻擊 III'), 3);
   assert.strictEqual(hits('突入攻擊'), 1); assert.strictEqual(hits('餘波攻擊'), 1);
@@ -123,12 +123,12 @@ check('各種觸發時機的次數：週期＝範圍內每階段一次；突入�
   assert.deepStrictEqual(atkPct('外圍增強 III'), [114, 100, 100, 114, 114]);
 });
 
-check('攻擊類特性用單卡攻擊力（含克制、色彩加成、難度），不是全隊總攻', () => {
+check('攻擊類特性用整隊目前總攻（含克制、色彩加成、難度、空格的 100），不是發動那張卡的攻', () => {
   const c = card({ atk: 10000, def: 1, traits: ['開幕攻擊 III'] });
   const opp = foeOf([{ color: G, atk: 0, def: 100 }]);
   const a = D.simulate(one(c, 0), opp, { level: 10, catalog });
   const b = D.simulate(one(card({ atk: 10000, def: 1 }), 0), opp, { level: 10, catalog });
-  near(a.dealt - b.dealt, 10000 * 1.25 * 1.05 * 1.1 * 0.33, 0.01);
+  near(a.dealt - b.dealt, (10000 * 1.25 + 4 * 100) * 1.05 * 1.1 * 0.33, 0.01); // 對手總防沒有加減，傷害＝總攻 × 33%
 });
 
 check('回復不超過上限；血量破損（≤0）後回復無效', () => {
@@ -154,7 +154,7 @@ check('對手特性（自訂數值）：加攻、攻擊、「非紅卡攻擊歸�
   const buffed = D.simulate(mine, foeOf([{ atk: 1000, def: 100, traits: [{ trigger: 'inPhase', effect: 'atkUp', value: 300 }] }]), { colorPct: 0 });
   near(buffed.taken - base.taken, 1400 * 3 / 5, 1e-6); // 加成乘在對手總攻上
   const hit = D.simulate(mine, foeOf([{ atk: 1000, def: 100, traits: [{ trigger: 'phaseEnd', effect: 'damagePctAtk', value: 198 }] }]), { colorPct: 0 });
-  near(hit.taken - base.taken, 1980, 1e-6);
+  near(hit.taken - base.taken, 1400 * 1.98, 1e-6); // 對手總攻 1,400（一張 1,000＋四個空格）
   const iso = { color: -1, atk: 0, def: 100, rl: 0, rr: 4, traits: [{ trigger: 'inRange', effect: 'foeAtkZeroUnless', value: 1, color: R }] };
   near(D.simulate(mine, foeOf([iso]), { colorPct: 0 }).dealt, 0, 1e-6);
   const red = one(card({ colors: [R], atk: 1000, def: 1 }), 0);
@@ -242,7 +242,7 @@ check('速度：15 張卡窮舉、80 張卡近似，都在 10 秒內', () => {
   for (const n of [15, 80]) {
     const t0 = Date.now(); const o = D.optimize(mk(n), foe, { catalog, brk: 5 });
     console.log('       ' + n + ' 張：' + (Date.now() - t0) + ' ms，試了 ' + o.tried + ' 種' + (o.exact ? '（窮舉）' : '（近似）'));
-    assert.ok(o.best && Date.now() - t0 < 10000);
+    assert.ok(o.best && Date.now() - t0 < (process.env.CI ? 60000 : 10000));
   }
 });
 

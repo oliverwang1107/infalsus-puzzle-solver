@@ -35,6 +35,8 @@ async function shot(name, sel) {
   const r = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(outDir, name), Buffer.from(r.data, 'base64'));
 }
+// 推薦要按「開始推薦／重新計算」才算（在對戰推薦分頁）
+const pressRun = () => ev(`(() => { document.querySelector('[data-dtab="battle"]').click(); const b = document.getElementById('btnDeckRun'); if (!b.disabled) b.click(); return true; })()`);
 const stored = () => ev('JSON.parse(localStorage.getItem("infalsus_solver_v1") || "null")');
 const cardKey = (c) => [c.color, c.atk, c.def, c.slots, c.rl, c.rr, c.goal, JSON.stringify(c.v)].join('|');
 function checkPrefix(old, now, what) {
@@ -90,6 +92,7 @@ const log = (...a) => console.log(...a);
     const s1 = await stored();
     checkPrefix(old, s1.deck.craft.done, '新版讀進來');
     await ev(`document.getElementById('btnDeck').click(), true`);
+    await pressRun();
     await waitFor(`!document.getElementById('deckResult').classList.contains('busy') && /要製作/.test(document.getElementById('deckResult').textContent)`, 30000, '推薦編組（舊結果）');
     const rows1 = await ev(`[...document.querySelectorAll('#craftList .craftrow')].filter((r) => !r.classList.contains('off')).map((r) => r.querySelector('.craft-name').textContent + '｜' + r.querySelector('.craft-res').textContent)`);
     log('新版讀進舊結果：' + rows1.join('／'));
@@ -119,6 +122,7 @@ const log = (...a) => console.log(...a);
     checkPrefix(s2, s4, '接著做完'); checkPrefix(old, s4, '接著做完（對舊版）');
     for (const [n, d] of Object.entries(s4)) { if (d.partial || !d.fine) throw new Error('沒標成做完：' + n); for (const [k, r] of Object.entries(s2[n].tasks || {})) if ((r.st === 'proved' || r.st === 'none') && d.tasks[k].n !== r.n) throw new Error('已證明的題目被重解：' + k); }
     log('重開後接著做完：' + Object.entries(s4).map(([n, d]) => n + ' ' + d.cands.length + ' 張（舊版 ' + old[n].cands.length + '）、紀錄 ' + Object.keys(d.tasks).length + ' 題').join('、') + '；' + await ev(`document.getElementById('craftProgress').textContent`));
+    await pressRun();
     await waitFor(`!document.getElementById('deckResult').classList.contains('busy') && /要製作/.test(document.getElementById('deckResult').textContent)`, 30000, '推薦編組（新結果）');
     await shot('craft_new_3_done.png', '#craftList');
     // 再按一次：全部做完了，應該什麼都不做
@@ -139,6 +143,7 @@ const log = (...a) => console.log(...a);
     await shot('craft_new_4_more.png', '.deck-sec:nth-of-type(3)');
 
     // ---- 5) 推薦編組裡的「看怎麼擺」
+    await pressRun();
     await waitFor(`!document.getElementById('deckResult').classList.contains('busy') && !!document.querySelector('#deckResult button.view')`, 30000, '推薦編組');
     await shot('deck_result.png', '#deckResult');
     await ev(`document.querySelector('#deckResult button.view').click(), true`);

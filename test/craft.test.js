@@ -284,6 +284,37 @@ function bruteFront(w) {
     }
   });
 
+  await check('接著找最佳的預估：試過同樣或更長時間的不算；同時解照鏈排（鏈不夠時跑不滿）；配方之間依序；舊版結果不被改動', async () => {
+    assert.deepStrictEqual(C.roundLimits(60000), [60000, 240000, 960000]);
+    assert.deepStrictEqual(C.roundLimits(7200000), [7200000]);
+    const rec = (st, lim) => ({ q: [0, 0, 0], st, lim });
+    const d = { tasks: {
+      'g|0|atk|0,0,0': rec('timeout', 60000), 'g|0|atk|1,0,0': rec('timeout', 60000), 'g|0|atk|2,0,0': rec('timeout', 60000),
+      'g|0|def|0,0,0': rec('none?', 60000), 'f|0|2|0|0,0,0': rec('timeout', 60000),
+      'g|0|def|1,0,0': rec('proved', 60000), 'f|0|1|0|0,0,0': rec('none', 60000), 'g|2|atk|0,0,0': rec('timeout', 240000),
+    } };
+    assert.strictEqual(C.estimate([d], 60000, 4).n, 0, '60 秒都試過了');
+    assert.deepStrictEqual(C.estimate([d], 240000, 1), { n: 5, ms: 5 * 240000 });
+    assert.deepStrictEqual(C.estimate([d], 240000, 4), { n: 5, ms: 3 * 240000 }, '最長的鏈有 3 題');
+    assert.deepStrictEqual(C.estimate([d, null, d], 240000, 4), { n: 10, ms: 6 * 240000 });
+    assert.deepStrictEqual(C.estimate([d], 960000, 2), { n: 6, ms: 3 * 960000 });
+    const old = { cands: [{ color: 0, goal: 'atk', v: { slots: 0, rl: 0, rr: 0 }, atk: 1, def: 1, slots: 0, rl: 0, rr: 0, status: 'timeout' }] };
+    const before = JSON.stringify(old);
+    assert.strictEqual(C.estimate([old], 60000, 4).n, 1, '舊版結果不知道用了多久，要重解');
+    assert.strictEqual(JSON.stringify(old), before);
+    // 和真的流程對照：估的題數是實際重解舊題目的上限
+    for (let s = 1; s <= 12; s++) {
+      const done = C.newDone('S');
+      await run(world(s, { hard: true }), done, 20, true);
+      const keys = new Set(Object.keys(done.tasks)), n0 = Object.fromEntries(Object.entries(done.tasks).map(([k, r]) => [k, r.n]));
+      assert.strictEqual(C.estimate([done], 20, 4).n, 0);
+      const est = C.estimate([done], 80, 4);
+      await run(world(s, { hard: true }), done, 80, true);
+      const redone = [...keys].filter((k) => done.tasks[k].n > n0[k]).length;
+      assert.ok(redone <= est.n && est.ms <= est.n * 80, '種子 ' + s + '：估 ' + est.n + '，實際重解 ' + redone);
+    }
+  });
+
   console.log('\n' + pass + ' 通過, ' + fail + ' 失敗');
   process.exit(fail ? 1 : 0);
 })();

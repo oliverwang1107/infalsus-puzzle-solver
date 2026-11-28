@@ -66,6 +66,30 @@
     return out;
   }
 
+  // 接著找最佳會用到的每題時限（毫秒）：base → ×4 → ×16…，一題最多給一小時（第一輪一定做）
+  function roundLimits(base) { const out = [base]; while (out[out.length - 1] * 4 <= 3600000) out.push(out[out.length - 1] * 4); return out; }
+  /* 時限 T 的這一輪要重解幾題舊的、最壞要多久。dones：這次要做的各張配方的結果（照做的順序）；par：同時做幾條鏈。
+   * 要重解的＝沒證明、而且以前給的時間比 T 短（用至少 T 解過的直接沿用，見 known）。
+   * 時間照 runRecipe 的排法算：配方一張接一張；同一張裡鏈內一題接一題，最多 par 條鏈同時做（先目標題、再取捨線題），
+   * 所以只剩少數幾條鏈時跑不滿 par。跳過規則只會讓它更快；做的途中才冒出來的新題目沒算在內。 */
+  function estimate(dones, T, par) {
+    let n = 0, ms = 0;
+    for (const d of dones) {
+      if (!d) continue;
+      const tasks = (d.tasks ? d : migrate(Object.assign({}, d))).tasks; // 舊版結果：在複本上換算，不動原本的
+      const goals = new Map(), fronts = new Map();
+      for (const key in tasks) {
+        if (known(tasks[key], T)) continue;
+        const m = key[0] === 'f' ? fronts : goals, p = key.split('|'), chain = p[1] + '|' + p[2]; // 顏色|目標，或顏色|懲罰上限
+        m.set(chain, (m.get(chain) || 0) + 1); n++;
+      }
+      const busy = new Array(Math.max(1, par | 0)).fill(0);
+      for (const len of [...goals.values(), ...fronts.values()]) { let i = 0; for (let j = 1; j < busy.length; j++) if (busy[j] < busy[i]) i = j; busy[i] += len * T; }
+      ms += Math.max(...busy);
+    }
+    return { n, ms };
+  }
+
   // 解出來的卡收進 cands（攻防都要 > 0；和已有的一樣就不重複收，回傳原本那張的位置）
   function addCand(done, color, goal, v, status, res) {
     const atk = Math.round(res.fa), def = Math.round(res.fd);
@@ -288,5 +312,5 @@
   // 壓過再展開跟原本一模一樣才用壓的；不一樣就照原本的存（寧可佔空間也不能丟資料）
   function packDoneSafe(d) { const p = packDone(d); return same(unpackDone(JSON.parse(JSON.stringify(p))), JSON.parse(JSON.stringify(d))) ? p : d; }
 
-  return { GOALS, WEIGHT, valOf, le3, keyGoal, keyFront, migrate, newDone, isComplete, stats, addCand, mergeRec, runRecipe, atkSums, packDone, unpackDone, packDoneSafe, same };
+  return { GOALS, WEIGHT, valOf, le3, keyGoal, keyFront, migrate, newDone, isComplete, stats, roundLimits, estimate, addCand, mergeRec, runRecipe, atkSums, packDone, unpackDone, packDoneSafe, same };
 });
